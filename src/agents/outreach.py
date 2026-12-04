@@ -7,15 +7,17 @@ import json
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from src.config import get_llm
+from src.context.isolate import isolate_worker_context
 from src.state import CopilotState, OutreachDraft
 
 
 async def outreach_node(state: CopilotState) -> dict:
     """Draft non-coercive customer outreach (or internal escalation summary) for human review."""
-    account_view = state.get("account_view", {})
-    treatment = state.get("treatment", {})
+    isolated = isolate_worker_context(state, "outreach_agent")
+    account_view = isolated["account_view"]
+    treatment = isolated["treatment"]
+    long_term_facts = isolated["long_term_facts"]
     consent = account_view.get("consent_flags", {})
-    option = treatment.get("option", "reminder")
 
     llm = get_llm().with_structured_output(OutreachDraft)
     prompt = [
@@ -31,6 +33,7 @@ async def outreach_node(state: CopilotState) -> dict:
             content=(
                 f"Account (masked): {json.dumps(account_view)}\n"
                 f"Preferred channel: {consent.get('preferred_channel', 'email')}\n"
+                f"Recalled long-term facts: {json.dumps(long_term_facts)}\n"
                 f"Treatment: {json.dumps(treatment)}"
             )
         ),

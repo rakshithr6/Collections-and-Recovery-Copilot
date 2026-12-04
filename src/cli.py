@@ -9,11 +9,12 @@ from typing import Optional
 
 import typer
 from langchain_core.messages import HumanMessage
-from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.types import Command
 
 from src.config import settings
 from src.graph import build_graph
+from src.memory.long_term import PersistentLongTermMemory
+from src.memory.short_term import get_short_term_checkpointer
 
 app = typer.Typer(help="Collections & Recovery Copilot CLI")
 
@@ -31,9 +32,10 @@ async def _run_account(account_id: str, session_id: str, message: str | None) ->
     run_id = str(uuid.uuid4())
     settings.checkpoint_db_path.parent.mkdir(parents=True, exist_ok=True)
 
-    async with AsyncSqliteSaver.from_conn_string(str(settings.checkpoint_db_path)) as checkpointer:
+    async with get_short_term_checkpointer() as checkpointer:
         await checkpointer.setup()
-        graph = build_graph(checkpointer=checkpointer)
+        ltm = PersistentLongTermMemory()
+        graph = build_graph(checkpointer=checkpointer, store=ltm.store)
         config = {
             "configurable": {"thread_id": session_id},
             "recursion_limit": settings.max_graph_steps * 2 + 5,

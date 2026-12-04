@@ -76,6 +76,8 @@ class CopilotState(TypedDict, total=False):
     requires_approval: bool
     approval_status: Literal["pending", "approved", "rejected", "n/a"]
     quarantined_text: str
+    scratchpad: dict[str, Any]
+    long_term_facts: list[dict[str, Any]]
     guardrail_flags: list[str]
     step_count: int
     errors: list[str]

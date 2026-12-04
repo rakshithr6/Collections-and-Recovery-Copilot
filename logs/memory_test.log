@@ -1,0 +1,4 @@
+[2026-12-04T19:00:05.114542+00:00] SESSION_1 stored fact for ACC-MEM-001 (thread=thread-1): {"key": "preferred_channel", "value": "Customer prefers email only and promised callback on Friday; phone [REDACTED_PHONE]", "updated_at": "2026-12-04T19:00:05.113791+00:00"}
+[2026-12-04T19:00:05.116106+00:00] SESSION_1 short-term AsyncSqliteSaver initialized and torn down.
+[2026-12-04T19:00:05.116939+00:00] SESSION_2 recalled facts for ACC-MEM-001 (thread=thread-2): [{"key": "preferred_channel", "value": "Customer prefers email only and promised callback on Friday; phone [REDACTED_PHONE]", "updated_at": "2026-12-04T19:00:05.113791+00:00"}]
+[2026-12-04T19:00:05.119450+00:00] INPUT_GUARD quarantine verified: 0 facts attached

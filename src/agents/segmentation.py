@@ -7,6 +7,9 @@ import json
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from src.config import get_llm
+from src.context.isolate import isolate_worker_context
+from src.context.select import select_recent_history
+from src.context.write import write_scratchpad_note
 from src.state import CopilotState, SegmentResult
 from src.tools.mcp_client import load_mcp_tools_with_logging
 
@@ -26,6 +29,19 @@ async def segmentation_node(state: CopilotState) -> dict:
             {"account_id": account_id}
         )
 
+    isolated = isolate_worker_context(
+        {
+            "account_id": account_id,
+            "account_view": account_view,
+            "payment_history": {
+                "statuses": select_recent_history(payment_history.get("statuses", [])),
+                "missed_count": payment_history.get("missed_count", 0),
+            },
+            "quarantined_text": state.get("quarantined_text", ""),
+        },
+        "segmentation_agent",
+    )
+
     llm = get_llm().with_structured_output(SegmentResult)
     prompt = [
         SystemMessage(
@@ -37,16 +53,18 @@ async def segmentation_node(state: CopilotState) -> dict:
         ),
         HumanMessage(
             content=(
-                f"Account summary: {json.dumps(account_view)}\n"
-                f"Payment history: {json.dumps(payment_history)}\n"
-                f"<customer_data>{state.get('quarantined_text', '')}</customer_data>"
+                f"Account summary: {json.dumps(isolated['account_view'])}\n"
+                f"Payment history: {json.dumps(isolated['payment_history'])}\n"
+                f"{isolated['quarantined_text']}"
             )
         ),
     ]
     seg: SegmentResult = await llm.ainvoke(prompt)
+    scratchpad = write_scratchpad_note(state.get("scratchpad"), "segmentation_rationale", seg.rationale)
     return {
         "account_view": account_view,
         "payment_history": payment_history,
         "contact_eligibility": contact_eligibility,
         "segment": seg.model_dump(),
+        "scratchpad": scratchpad,
     }
