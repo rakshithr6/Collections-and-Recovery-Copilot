@@ -1,10 +1,10 @@
 # Module 01 — Scaffold, Auth & Synthetic Data
 
 ## Goal
-Set up a clean, secret-safe Git repository, Python virtual environment with pinned dependencies, unified Gemini configuration, and deterministic synthetic data.
+Set up a clean, secret-safe Git repository, pinned dependencies, unified Gemini configuration, and deterministic synthetic data.
 
 ## Files to Create
-- `.gitignore` (must ignore `.env`, `service_account_key.json`, `*.db`, `data/chroma_db/`, `__pycache__/`, `.venv/`)
+- `.gitignore` (must ignore `.env`, `service_account_key.json`, `*.db`, `data/chroma_db/`, `__pycache__/`)
 - `.env.example` (placeholders for `GOOGLE_API_KEY`, `GOOGLE_APPLICATION_CREDENTIALS`, `GOOGLE_GENAI_USE_VERTEXAI`, `GOOGLE_CLOUD_PROJECT`, `GEMINI_MODEL=gemini-3.5-flash-lite`, `SETTLEMENT_APPROVAL_THRESHOLD=5000`, `PHOENIX_PROJECT_NAME`)
 - `requirements.txt` (pinned after clean install)
 - `src/config.py` (loads `.env`, defines thresholds, Gemini price table for `gemini-3.5-flash-lite` & `gemini-3.8-flash`, and `get_llm()` supporting both `service_account_key.json` and `GOOGLE_API_KEY`)

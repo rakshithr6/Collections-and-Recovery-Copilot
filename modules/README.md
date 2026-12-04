@@ -4,7 +4,7 @@ We build the system in **7 sequential modules**, each ending with a runnable sta
 
 | Module | Guide | Key Outputs | Verification |
 |---|---|---|---|
-| **01** | [01_scaffold_and_data.md](01_scaffold_and_data.md) | Git + `.gitignore`, venv, `config.py`, synthetic accounts & policy corpus | LLM auth smoke test + deterministic data check |
+| **01** | [01_scaffold_and_data.md](01_scaffold_and_data.md) | Git + `.gitignore`, `requirements.txt`, `config.py`, synthetic accounts & policy corpus | LLM auth smoke test + deterministic data check |
 | **02** | [02_rag_and_mcp.md](02_rag_and_mcp.md) | Chroma vector store, `rag_tool.py`, `mcp_server/`, `mcp_client.py` | `tests/test_tool_contracts.py` + MCP transcript check |
 | **03** | [03_langgraph_core_and_agents.md](03_langgraph_core_and_agents.md) | `state.py`, 6 agents + deterministic veto, `graph.py`, `cli.py` | `tests/test_routing.py`, `tests/test_loops.py`, CLI end-to-end run |
 | **04** | [04_context_and_memory.md](04_context_and_memory.md) | `src/context/*` (write/select/compress/isolate/summarize/quarantine), `src/memory/*` | `tests/test_memory_persistence.py` -> `logs/memory_test.log` |

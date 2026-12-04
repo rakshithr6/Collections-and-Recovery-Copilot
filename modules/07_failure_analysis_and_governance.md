@@ -15,5 +15,5 @@ Document >= 3 real failures from committed Phoenix traces, author the citation-g
 ## Tests & Verification
 1. `pytest` (all 4 test files pass).
 2. `python scripts/check_citations.py` passes with 0 unresolved citations.
-3. Clean-clone / fresh-venv verification of Command 1 (`cli run`) and Command 2 (`regenerate_evidence.py`).
+3. Clean-clone verification of Command 1 (`cli run`) and Command 2 (`regenerate_evidence.py`).
 4. `git status` confirms no secrets or `.env` are tracked.

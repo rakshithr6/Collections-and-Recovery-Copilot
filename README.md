@@ -25,8 +25,6 @@ An observable, cost-governed, guardrail-hardened **LangGraph multi-agent copilot
   - Gemini Developer API (`GOOGLE_API_KEY`)
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 # Fill in credentials in .env
