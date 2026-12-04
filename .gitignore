@@ -1,3 +1,6 @@
+# Personal study notes (never commit)
+notes.md
+
 # Secrets & credentials (NEVER commit)
 .env
 .env.*
