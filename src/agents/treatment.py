@@ -10,6 +10,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from src.config import get_llm, settings
 from src.context.isolate import isolate_worker_context
 from src.context.select import select_relevant_rules
+from src.observability.audit import record_audit_event
 from src.state import BlockedOption, CopilotState, TreatmentDecision
 
 
@@ -111,6 +112,18 @@ async def treatment_node(state: CopilotState) -> dict:
             proposed.option == "settlement"
             and float(account_view.get("balance_due", 0.0)) > settings.settlement_approval_threshold
         )
+
+    record_audit_event(
+        actor="treatment_agent",
+        action="select_treatment",
+        decision=f"{final_decision.option}:requires_approval={requires_approval}",
+        run_id=state.get("run_id", ""),
+        account_id=state.get("account_id", ""),
+        metadata={
+            "cited_rule_ids": final_decision.cited_rule_ids,
+            "blocked_options": [b.model_dump() for b in final_decision.blocked_options],
+        },
+    )
 
     return {
         "treatment": final_decision.model_dump(),

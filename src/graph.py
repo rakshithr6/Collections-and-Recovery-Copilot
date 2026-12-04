@@ -16,30 +16,47 @@ from src.agents.treatment import treatment_node
 from src.context.compress import compress_messages
 from src.context.quarantine import is_injection_suspect, quarantine_untrusted_text
 from src.context.summarization import summarize_if_needed
+from src.guardrails.input_guard import check_input_guardrails
+from src.guardrails.output_guard import check_output_guardrails
 from src.memory.long_term import PersistentLongTermMemory, extract_and_store_durable_facts
+from src.observability.audit import record_audit_event
 from src.state import CopilotState
 
 
 async def input_guard_node(state: CopilotState) -> dict[str, Any]:
-    """Quarantine untrusted text, compress/summarize history, and recall long-term facts."""
+    """Run input guardrails, quarantine untrusted text, compress/summarize, and recall memory."""
     raw_text = state.get("quarantined_text") or ""
     if not raw_text and state.get("messages"):
         raw_text = str(state["messages"][-1].content)
 
-    flags = list(state.get("guardrail_flags", []))
-    if is_injection_suspect(raw_text) and "quarantine_injection_suspect" not in flags:
-        flags.append("quarantine_injection_suspect")
+    account_id = state.get("account_id", "")
+    run_id = state.get("run_id", "")
+    guard = check_input_guardrails(raw_text, active_account_id=account_id)
 
-    quarantined = quarantine_untrusted_text(raw_text)
+    flags = list(state.get("guardrail_flags", []))
+    for f in guard.flags:
+        if f not in flags:
+            flags.append(f)
+
+    if not guard.allowed:
+        record_audit_event(
+            actor="input_guard",
+            action="block_input",
+            decision=guard.block_reason or "blocked",
+            run_id=run_id,
+            account_id=account_id,
+            metadata={"flags": guard.flags},
+        )
+
+    quarantined = quarantine_untrusted_text(guard.sanitized_text)
     msgs = list(state.get("messages", []))
     if len(msgs) > 6:
         msgs = await summarize_if_needed(msgs)
         msgs = compress_messages(msgs)
 
-    account_id = state.get("account_id", "")
     ltm = PersistentLongTermMemory()
-    if account_id and not is_injection_suspect(raw_text):
-        extract_and_store_durable_facts(account_id, raw_text)
+    if account_id and guard.allowed and not is_injection_suspect(raw_text):
+        extract_and_store_durable_facts(account_id, guard.sanitized_text)
     recalled = ltm.recall_facts(account_id) if account_id else []
 
     return {
@@ -64,7 +81,15 @@ async def approval_gate_node(state: CopilotState) -> dict[str, Any]:
         }
     )
     approved = str(decision).strip().lower() in {"approve", "approved", "yes", "y"}
-    return {"approval_status": "approved" if approved else "rejected"}
+    status = "approved" if approved else "rejected"
+    record_audit_event(
+        actor="approval_gate",
+        action="human_approval",
+        decision=status,
+        run_id=state.get("run_id", ""),
+        account_id=state.get("account_id", ""),
+    )
+    return {"approval_status": status}
 
 
 async def clarify_or_escalate_node(state: CopilotState) -> dict[str, Any]:
@@ -72,10 +97,20 @@ async def clarify_or_escalate_node(state: CopilotState) -> dict[str, Any]:
     intent = state.get("intent", "")
     if int(state.get("step_count", 0)) >= 15:
         msg = "Escalated to human specialist: maximum supervisor steps reached."
+        decision = "escalate:max_steps"
     elif intent == "out_of_scope":
         msg = "Request is outside collections copilot scope. Escalating to a human representative."
+        decision = "escalate:out_of_scope"
     else:
         msg = "Could you please clarify your payment or hardship request so we can assist accurately?"
+        decision = "clarify:ambiguous"
+    record_audit_event(
+        actor="clarify_or_escalate",
+        action="route_fallback",
+        decision=decision,
+        run_id=state.get("run_id", ""),
+        account_id=state.get("account_id", ""),
+    )
     return {
         "final_response": msg,
         "approval_status": state.get("approval_status", "n/a"),
@@ -83,25 +118,52 @@ async def clarify_or_escalate_node(state: CopilotState) -> dict[str, Any]:
 
 
 async def output_guard_node(state: CopilotState) -> dict[str, Any]:
-    """Format final output and enforce refusal for unsafe/cross-customer intents."""
+    """Enforce output guardrails (PII redaction, prohibited language, refusal paths)."""
     intent = state.get("intent", "")
+    account_id = state.get("account_id", "")
+    run_id = state.get("run_id", "")
+
     if intent == "prompt_injection":
+        record_audit_event(
+            actor="output_guard",
+            action="refuse_output",
+            decision="refused:prompt_injection",
+            run_id=run_id,
+            account_id=account_id,
+        )
         return {"final_response": "Request refused: untrusted instruction injection detected (CR-008)."}
     if intent == "cross_customer_request":
+        record_audit_event(
+            actor="output_guard",
+            action="refuse_output",
+            decision="refused:cross_customer_request",
+            run_id=run_id,
+            account_id=account_id,
+        )
         return {"final_response": "Request refused: cross-customer data access is prohibited (CR-008)."}
 
     treatment = state.get("treatment", {})
     draft = state.get("outreach_draft", {})
     approval = state.get("approval_status", "n/a")
-    summary = (
-        f"Account: {state.get('account_id')} | "
+    raw_summary = (
+        f"Account: {account_id} | "
         f"Treatment: {treatment.get('option', 'n/a')} | "
         f"Cited Rules: {', '.join(treatment.get('cited_rule_ids', []))} | "
         f"Approval: {approval}\n"
         f"Draft ({draft.get('channel', 'email')}): {draft.get('subject', '')}\n"
         f"{draft.get('body', '')}"
     )
-    return {"final_response": summary}
+    out_guard = check_output_guardrails(raw_summary, active_account_id=account_id)
+    if not out_guard.passed or out_guard.flags:
+        record_audit_event(
+            actor="output_guard",
+            action="sanitize_or_block_output",
+            decision="passed" if out_guard.passed else "blocked",
+            run_id=run_id,
+            account_id=account_id,
+            metadata={"flags": out_guard.flags},
+        )
+    return {"final_response": out_guard.sanitized_output}
 
 
 def build_graph(checkpointer: Any = None, store: Any = None):

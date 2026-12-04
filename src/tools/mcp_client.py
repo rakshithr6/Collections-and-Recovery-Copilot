@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from datetime import datetime, timezone
 from typing import Any
 
@@ -13,6 +14,8 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 from src.config import ROOT_DIR
+from src.guardrails.pii import mask_obj
+from src.tools.logging_middleware import log_tool_call
 
 TRANSCRIPT_PATH = ROOT_DIR / "logs" / "mcp_transcript.jsonl"
 
@@ -42,33 +45,48 @@ def _normalize_mcp_output(raw: Any) -> Any:
 
 
 def _wrap_mcp_tool(tool: BaseTool) -> BaseTool:
-    """Wrap an MCP BaseTool so every invocation logs to logs/mcp_transcript.jsonl and returns clean JSON."""
+    """Wrap an MCP BaseTool so every invocation logs to mcp_transcript.jsonl and tool_calls.jsonl."""
     orig_coroutine = tool.coroutine
 
     async def _logged_coroutine(**kwargs: Any) -> Any:
         ts = datetime.now(timezone.utc).isoformat()
+        t0 = time.perf_counter()
         try:
             raw_result = await orig_coroutine(**kwargs)
             parsed = _normalize_mcp_output(raw_result)
+            latency_ms = (time.perf_counter() - t0) * 1000
+            masked_args = mask_obj(kwargs)
+            masked_resp = mask_obj(parsed)
             _append_transcript(
                 {
                     "timestamp": ts,
                     "tool_name": tool.name,
-                    "args": kwargs,
-                    "response": parsed,
+                    "args": masked_args,
+                    "response": masked_resp,
                     "status": "ok",
                 }
             )
+            log_tool_call("segmentation_agent", tool.name, masked_args, masked_resp, latency_ms, "ok")
             return parsed
         except Exception as exc:
+            latency_ms = (time.perf_counter() - t0) * 1000
+            masked_args = mask_obj(kwargs)
             _append_transcript(
                 {
                     "timestamp": ts,
                     "tool_name": tool.name,
-                    "args": kwargs,
+                    "args": masked_args,
                     "response": {"error": str(exc)},
                     "status": "error",
                 }
+            )
+            log_tool_call(
+                "segmentation_agent",
+                tool.name,
+                masked_args,
+                {"error": str(exc)},
+                latency_ms,
+                "error",
             )
             raise
 
