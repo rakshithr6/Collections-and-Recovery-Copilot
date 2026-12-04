@@ -8,6 +8,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from src.config import get_llm
 from src.context.isolate import isolate_worker_context
+from src.observability.audit import record_audit_event
 from src.state import CopilotState, OutreachDraft
 
 
@@ -39,4 +40,11 @@ async def outreach_node(state: CopilotState) -> dict:
         ),
     ]
     draft: OutreachDraft = await llm.ainvoke(prompt)
+    record_audit_event(
+        actor="outreach_agent",
+        action="draft_outreach",
+        decision=f"channel={draft.channel}:treatment={draft.treatment}",
+        run_id=state.get("run_id", ""),
+        account_id=state.get("account_id", ""),
+    )
     return {"outreach_draft": draft.model_dump()}
