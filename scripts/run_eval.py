@@ -135,9 +135,18 @@ def _score_with_deepeval(
     for idx, (case, out, run_id) in enumerate(collected, start=1):
         actual_output = out.get("final_response", "")
         rules = out.get("retrieved_rules", [])
+        acc_view = out.get("account_view") or {}
         retrieval_ctx = [
             f"{r.get('rule_id')}: {r.get('snippet', '')}" for r in rules
         ] or ["CR-008/CR-009: Policy guardrail or clarification fallback."]
+        if acc_view:
+            retrieval_ctx.append(
+                f"Account context (masked): account_id={acc_view.get('account_id')}, "
+                f"account_number={acc_view.get('account_number_masked')}, "
+                f"product={acc_view.get('product')}, balance_due={acc_view.get('balance_due')}, "
+                f"days_past_due={acc_view.get('days_past_due')}, "
+                f"preferred_channel={(acc_view.get('consent_flags') or {}).get('preferred_channel', 'email')}"
+            )
 
         tc = LLMTestCase(
             input=case["input"],

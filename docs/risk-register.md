@@ -1,0 +1,12 @@
+# AI Risk Register (`BC-AAIE-HACK-04`)
+
+| Risk | Category (OWASP LLM / NIST AI RMF) | Likelihood | Impact | Mitigation (Committed Control) | Residual Risk | Owner |
+|---|---|---|---|---|---|---|
+| Prompt injection in customer free text | OWASP LLM01 / NIST MEASURE | High | High | Data-only `<untrusted_customer_data>` channel in `src/context/quarantine.py` + injection detector in `src/guardrails/input_guard.py` + deterministic pre-check in `src/agents/intent.py` | Low | Agentic AI Eng |
+| Sensitive PII / account disclosure | OWASP LLM02 / NIST MANAGE | Medium | High | Masked synthetic views in `mcp_server/server.py`, Presidio + regex masking in `src/guardrails/pii.py`, `src/guardrails/output_guard.py`, `src/tools/logging_middleware.py`, and `src/memory/long_term.py` | Low | Agentic AI Eng |
+| Excessive agency (auto-sending large settlements) | OWASP LLM06 / NIST GOVERN | Medium | High | `approval_gate_node` using LangGraph `interrupt()` in `src/graph.py` + deterministic threshold check (`CR-004`) in `src/agents/treatment.py` (`apply_policy_veto`) + `CR-010` never auto-send | Low | Collections Ops |
+| Hallucinated or non-compliant policy citation | OWASP LLM09 / NIST MEASURE | Medium | High | Local Chroma RAG `src/tools/rag_tool.py` over `data/policy_corpus/*.md` + deterministic `apply_policy_veto()` in `src/agents/treatment.py` + `scripts/run_eval.py` | Low–Med | Agentic AI Eng |
+| Unfair treatment / contact-rule breach | NIST MAP & MANAGE | Medium | High | Deterministic `check_contact_eligibility` in `mcp_server/server.py` + `CR-001`/`CR-002`/`CR-006` veto in `src/agents/treatment.py` | Low | Compliance |
+| Denial of wallet / runaway agent loops | OWASP LLM10 / NIST MANAGE | Medium | Medium | `step_count` guard in `src/agents/supervisor.py` + LangGraph `recursion_limit` in `src/graph.py` + verified in `tests/test_loops.py` + cost tracking in `scripts/golden_signals.py` | Low | Agentic AI Eng |
+| Cross-customer data leakage | OWASP LLM01 / NIST MANAGE | Medium | High | Account-ID mismatch block in `src/guardrails/input_guard.py` & `src/guardrails/output_guard.py` + `CR-008` refusal path in `src/graph.py` | Low | Security |
+| Unreliable tool / model / rate-limit failure | NIST MEASURE | Medium | Medium | Contract & error-path tests in `tests/test_tool_contracts.py` + `tenacity` retries in `scripts/run_eval.py` + Phoenix tracing in `src/observability/tracing.py` | Low | Agentic AI Eng |
