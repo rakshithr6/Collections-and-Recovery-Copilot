@@ -15,6 +15,7 @@ from src.config import settings
 from src.graph import build_graph
 from src.memory.long_term import PersistentLongTermMemory
 from src.memory.short_term import get_short_term_checkpointer
+from src.observability.tracing import init_tracing
 
 app = typer.Typer(help="Collections & Recovery Copilot CLI")
 
@@ -28,6 +29,7 @@ def _load_account_message(account_id: str) -> str:
 
 
 async def _run_account(account_id: str, session_id: str, message: str | None) -> dict:
+    init_tracing(launch_ui=False)
     msg = message if message is not None else _load_account_message(account_id)
     run_id = str(uuid.uuid4())
     settings.checkpoint_db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -39,6 +41,7 @@ async def _run_account(account_id: str, session_id: str, message: str | None) ->
         config = {
             "configurable": {"thread_id": session_id},
             "recursion_limit": settings.max_graph_steps * 2 + 5,
+            "metadata": {"run_id": run_id, "session_id": session_id, "account_id": account_id},
         }
         initial_state = {
             "messages": [HumanMessage(content=msg)],
@@ -92,8 +95,10 @@ def chat(
 
 @app.command()
 def regenerate() -> None:
-    """Regenerate Phoenix traces, DeepEval report, and golden signals (Module 06)."""
-    typer.echo("Evidence regeneration script will be wired in Module 06.")
+    """Regenerate Phoenix traces, DeepEval report, and golden signals."""
+    from scripts.regenerate_evidence import regenerate_all
+
+    regenerate_all()
 
 
 if __name__ == "__main__":
