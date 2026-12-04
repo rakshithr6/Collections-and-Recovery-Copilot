@@ -8,6 +8,8 @@ from typing import Any
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from src.config import get_llm, settings
+from src.context.isolate import isolate_worker_context
+from src.context.select import select_relevant_rules
 from src.state import BlockedOption, CopilotState, TreatmentDecision
 
 
@@ -74,10 +76,11 @@ def apply_policy_veto(
 
 async def treatment_node(state: CopilotState) -> dict:
     """Propose compliant treatment via LLM, then apply deterministic policy veto."""
-    account_view = state.get("account_view", {})
-    segment = state.get("segment", {})
-    elig = state.get("contact_eligibility", {})
-    rules = state.get("retrieved_rules", [])
+    isolated = isolate_worker_context(state, "treatment_agent")
+    account_view = isolated["account_view"]
+    segment = isolated["segment"]
+    elig = isolated["contact_eligibility"]
+    rules = select_relevant_rules(isolated["retrieved_rules"], max_rules=4)
 
     llm = get_llm().with_structured_output(TreatmentDecision)
     prompt = [

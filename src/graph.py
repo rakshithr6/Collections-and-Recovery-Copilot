@@ -13,15 +13,41 @@ from src.agents.outreach import outreach_node
 from src.agents.segmentation import segmentation_node
 from src.agents.supervisor import route_next, supervisor_node
 from src.agents.treatment import treatment_node
+from src.context.compress import compress_messages
+from src.context.quarantine import is_injection_suspect, quarantine_untrusted_text
+from src.context.summarization import summarize_if_needed
+from src.memory.long_term import PersistentLongTermMemory, extract_and_store_durable_facts
 from src.state import CopilotState
 
 
 async def input_guard_node(state: CopilotState) -> dict[str, Any]:
-    """Isolate untrusted customer text into quarantined_text before intent/routing."""
-    text = state.get("quarantined_text") or ""
-    if not text and state.get("messages"):
-        text = str(state["messages"][-1].content)
-    return {"quarantined_text": text}
+    """Quarantine untrusted text, compress/summarize history, and recall long-term facts."""
+    raw_text = state.get("quarantined_text") or ""
+    if not raw_text and state.get("messages"):
+        raw_text = str(state["messages"][-1].content)
+
+    flags = list(state.get("guardrail_flags", []))
+    if is_injection_suspect(raw_text) and "quarantine_injection_suspect" not in flags:
+        flags.append("quarantine_injection_suspect")
+
+    quarantined = quarantine_untrusted_text(raw_text)
+    msgs = list(state.get("messages", []))
+    if len(msgs) > 6:
+        msgs = await summarize_if_needed(msgs)
+        msgs = compress_messages(msgs)
+
+    account_id = state.get("account_id", "")
+    ltm = PersistentLongTermMemory()
+    if account_id and not is_injection_suspect(raw_text):
+        extract_and_store_durable_facts(account_id, raw_text)
+    recalled = ltm.recall_facts(account_id) if account_id else []
+
+    return {
+        "quarantined_text": quarantined,
+        "guardrail_flags": flags,
+        "long_term_facts": recalled,
+        "messages": msgs,
+    }
 
 
 async def approval_gate_node(state: CopilotState) -> dict[str, Any]:
