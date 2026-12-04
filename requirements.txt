@@ -45,3 +45,8 @@ uuid_utils==0.20.0
 websockets==17.4
 xxhash==4.1.0
 zstandard==0.25.0
+chromadb==1.5.9
+langchain-mcp-adapters==0.3.2
+mcp==1.30.0
+pytest-asyncio==1.4.0
+sentence-transformers==5.7.0
