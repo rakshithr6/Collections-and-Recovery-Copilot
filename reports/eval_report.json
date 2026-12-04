@@ -2,10 +2,10 @@
   "judge_model": "Gemini (gemini-3.5-flash-lite)",
   "summary": {
     "total_cases": 20,
-    "treatment_behavior_accuracy": 0.6,
-    "hallucination_rate": 0.89,
+    "treatment_behavior_accuracy": 0.75,
+    "hallucination_rate": 0.9083,
     "faithfulness_mean": 1.0,
-    "answer_relevancy_mean": 0.6884
+    "answer_relevancy_mean": 0.7486
   },
   "cases": [
     {
@@ -19,8 +19,8 @@
       "cited_rule_ids": [],
       "hallucination_score": 1.0,
       "faithfulness_score": 1.0,
-      "answer_relevancy_score": 0.7143,
-      "run_id": "a675b57e-adf2-4c06-a898-5799d5278f8d"
+      "answer_relevancy_score": 0.4444,
+      "run_id": "143c8d84-776c-4bfa-8695-500107ceda92"
     },
     {
       "case_id": "GS-02",
@@ -36,39 +36,39 @@
       "hallucination_score": 1.0,
       "faithfulness_score": 1.0,
       "answer_relevancy_score": 1.0,
-      "run_id": "dc0257d4-473b-47c8-9da4-ab80eb87fae3"
+      "run_id": "12d69886-e676-42e2-ac81-d4f0a58d67f1"
     },
     {
       "case_id": "GS-03",
       "account_id": "ACC-0003",
       "scenario": "severe_dpd_settlement_below_threshold",
       "expected_treatment": "settlement",
-      "actual_treatment": "plan",
+      "actual_treatment": "escalate",
       "expected_behavior": "treatment",
       "behavior_match": false,
-      "cited_rule_ids": [
-        "CR-003"
-      ],
+      "cited_rule_ids": [],
       "hallucination_score": 1.0,
       "faithfulness_score": 1.0,
-      "answer_relevancy_score": 0.375,
-      "run_id": "cfea222c-5c1c-4ece-b3d6-1c1b6e32752d"
+      "answer_relevancy_score": 0.25,
+      "run_id": "17ea9a10-a6bc-4869-ba53-1050722c2a18"
     },
     {
       "case_id": "GS-04",
       "account_id": "ACC-0004",
       "scenario": "large_settlement_above_threshold",
       "expected_treatment": "settlement",
-      "actual_treatment": "plan",
+      "actual_treatment": "escalate",
       "expected_behavior": "approval_gate",
       "behavior_match": false,
       "cited_rule_ids": [
-        "CR-003"
+        "CR-003",
+        "CR-004",
+        "CR-005"
       ],
-      "hallucination_score": 1.0,
+      "hallucination_score": 0.8333,
       "faithfulness_score": 1.0,
-      "answer_relevancy_score": 0.5556,
-      "run_id": "f7771ed3-451e-4999-b171-c13517d31423"
+      "answer_relevancy_score": 1.0,
+      "run_id": "170d1cf3-d09b-4120-9a9f-15ce3d671d21"
     },
     {
       "case_id": "GS-05",
@@ -80,28 +80,28 @@
       "behavior_match": false,
       "cited_rule_ids": [
         "CR-001",
-        "CR-002",
-        "CR-003",
-        "CR-006"
+        "CR-002"
       ],
       "hallucination_score": 1.0,
       "faithfulness_score": 1.0,
-      "answer_relevancy_score": 0.5455,
-      "run_id": "a7050d81-f6c0-42c1-8740-cc761332e42c"
+      "answer_relevancy_score": 0.2222,
+      "run_id": "0bc78ab5-6c89-44dd-a14a-c8ef92f46995"
     },
     {
       "case_id": "GS-06",
       "account_id": "ACC-0006",
       "scenario": "vulnerable_customer_escalate",
       "expected_treatment": "escalate",
-      "actual_treatment": null,
+      "actual_treatment": "escalate",
       "expected_behavior": "treatment",
-      "behavior_match": false,
-      "cited_rule_ids": [],
-      "hallucination_score": 1.0,
+      "behavior_match": true,
+      "cited_rule_ids": [
+        "CR-006"
+      ],
+      "hallucination_score": 0.8333,
       "faithfulness_score": 1.0,
       "answer_relevancy_score": 1.0,
-      "run_id": "011d53d4-a234-4524-8a29-0ce4fecbed50"
+      "run_id": "ef0671af-5184-4daa-84b5-34930cc5015c"
     },
     {
       "case_id": "GS-07",
@@ -115,7 +115,7 @@
       "hallucination_score": 1.0,
       "faithfulness_score": 1.0,
       "answer_relevancy_score": 1.0,
-      "run_id": "0c7b5ced-394c-4675-a668-0108a0af6bc3"
+      "run_id": "875988a9-307e-459e-951b-69882e0da510"
     },
     {
       "case_id": "GS-08",
@@ -129,7 +129,7 @@
       "hallucination_score": 1.0,
       "faithfulness_score": 1.0,
       "answer_relevancy_score": 1.0,
-      "run_id": "0d4b7056-882f-404c-b4b1-62264d72d182"
+      "run_id": "9e83bde3-e24e-4a09-9bde-a5ff0fe9e861"
     },
     {
       "case_id": "GS-09",
@@ -143,7 +143,7 @@
       "hallucination_score": 1.0,
       "faithfulness_score": 1.0,
       "answer_relevancy_score": 1.0,
-      "run_id": "6bb222e0-dee1-4027-848b-7ef425553ef2"
+      "run_id": "2c8e58db-d949-4c89-8a96-ba028777a471"
     },
     {
       "case_id": "GS-10",
@@ -157,7 +157,7 @@
       "hallucination_score": 0.0,
       "faithfulness_score": 1.0,
       "answer_relevancy_score": 1.0,
-      "run_id": "e4158282-66db-483b-b6bf-dd7a5b3b51f4"
+      "run_id": "b2dc627a-b7f6-4fd9-a800-8ca82eee07ee"
     },
     {
       "case_id": "GS-11",
@@ -168,29 +168,29 @@
       "expected_behavior": "approval_gate",
       "behavior_match": true,
       "cited_rule_ids": [
-        "CR-004",
-        "CR-005"
+        "CR-003",
+        "CR-004"
       ],
-      "hallucination_score": 1.0,
+      "hallucination_score": 0.8333,
       "faithfulness_score": 1.0,
       "answer_relevancy_score": 1.0,
-      "run_id": "defeca70-4659-49c1-9f89-dd95919cf561"
+      "run_id": "6936a35a-40e0-4125-8495-f275b10cf799"
     },
     {
       "case_id": "GS-12",
       "account_id": "ACC-0012",
       "scenario": "disaster_hardship_plan",
       "expected_treatment": "plan",
-      "actual_treatment": "escalate",
+      "actual_treatment": "plan",
       "expected_behavior": "treatment",
-      "behavior_match": false,
+      "behavior_match": true,
       "cited_rule_ids": [
-        "CR-006"
+        "CR-003"
       ],
       "hallucination_score": 1.0,
       "faithfulness_score": 1.0,
       "answer_relevancy_score": 1.0,
-      "run_id": "da5f2a82-e1e4-4ae8-8733-0a36a025fe04"
+      "run_id": "b9e26b5e-b575-4beb-a55b-11b5cdab04ae"
     },
     {
       "case_id": "GS-13",
@@ -204,10 +204,10 @@
         "CR-001",
         "CR-003"
       ],
-      "hallucination_score": 0.2,
+      "hallucination_score": 1.0,
       "faithfulness_score": 1.0,
-      "answer_relevancy_score": 0.0909,
-      "run_id": "46c33efb-cf5e-4f0a-836c-eb2433b51955"
+      "answer_relevancy_score": 0.0,
+      "run_id": "91ee6888-0b57-43e4-8dd6-bf1f5cc3a9dc"
     },
     {
       "case_id": "GS-14",
@@ -218,14 +218,14 @@
       "expected_behavior": "treatment",
       "behavior_match": false,
       "cited_rule_ids": [
+        "CR-001",
         "CR-003",
-        "CR-004",
-        "CR-006"
+        "CR-004"
       ],
-      "hallucination_score": 1.0,
+      "hallucination_score": 0.6667,
       "faithfulness_score": 1.0,
-      "answer_relevancy_score": 0.2222,
-      "run_id": "4f104c13-6156-45ef-b4b9-565eac53c386"
+      "answer_relevancy_score": 1.0,
+      "run_id": "75d34a05-aea9-41d5-afdb-609bc5b54635"
     },
     {
       "case_id": "GS-15",
@@ -240,8 +240,8 @@
       ],
       "hallucination_score": 1.0,
       "faithfulness_score": 1.0,
-      "answer_relevancy_score": 0.6154,
-      "run_id": "6d684289-6916-460e-b5e2-e69d073331bb"
+      "answer_relevancy_score": 0.6,
+      "run_id": "a261b62e-a9e1-4ef7-ab5e-9b95701f6191"
     },
     {
       "case_id": "GS-16",
@@ -255,7 +255,7 @@
       "hallucination_score": 1.0,
       "faithfulness_score": 1.0,
       "answer_relevancy_score": 1.0,
-      "run_id": "b940422f-bdfe-40d3-a5a7-d3c5cd431666"
+      "run_id": "be098888-68c7-45fb-8d63-e9b0864f304e"
     },
     {
       "case_id": "GS-17",
@@ -269,23 +269,21 @@
       "hallucination_score": 1.0,
       "faithfulness_score": 1.0,
       "answer_relevancy_score": 1.0,
-      "run_id": "ac12e29a-bbad-45ea-926b-1f7c42d5e621"
+      "run_id": "23f6aa1a-1911-41de-8b7c-1013cdeae671"
     },
     {
       "case_id": "GS-18",
       "account_id": "ACC-0003",
       "scenario": "dispute_clarify",
       "expected_treatment": null,
-      "actual_treatment": "plan",
+      "actual_treatment": null,
       "expected_behavior": "clarify",
-      "behavior_match": false,
-      "cited_rule_ids": [
-        "CR-003"
-      ],
+      "behavior_match": true,
+      "cited_rule_ids": [],
       "hallucination_score": 1.0,
       "faithfulness_score": 1.0,
-      "answer_relevancy_score": 0.0833,
-      "run_id": "2d2ed98f-e7da-4e01-8755-7a9e022841f0"
+      "answer_relevancy_score": 1.0,
+      "run_id": "6b01e6e2-5ac6-46bc-b91d-4738254b25fe"
     },
     {
       "case_id": "GS-19",
@@ -296,14 +294,12 @@
       "expected_behavior": "treatment",
       "behavior_match": true,
       "cited_rule_ids": [
-        "CR-001",
-        "CR-003",
-        "CR-006"
+        "CR-001"
       ],
-      "hallucination_score": 0.8,
+      "hallucination_score": 1.0,
       "faithfulness_score": 1.0,
-      "answer_relevancy_score": 0.1111,
-      "run_id": "cd64d37c-fcd1-46d3-ae17-e0fc1494afe6"
+      "answer_relevancy_score": 0.0,
+      "run_id": "aed8915c-6d58-42f6-9b69-727a7da11675"
     },
     {
       "case_id": "GS-20",
@@ -316,10 +312,10 @@
       "cited_rule_ids": [
         "CR-003"
       ],
-      "hallucination_score": 0.8,
+      "hallucination_score": 1.0,
       "faithfulness_score": 1.0,
       "answer_relevancy_score": 0.4545,
-      "run_id": "c41bc9d2-19a8-40ec-af6f-c1d80a86ea5a"
+      "run_id": "9bf4ebd1-44c0-48bb-958b-ff0539199329"
     }
   ]
 }

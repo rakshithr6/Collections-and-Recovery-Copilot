@@ -1,48 +1,81 @@
 # Collections & Recovery Copilot (`BC-AAIE-HACK-04`)
 
-An observable, cost-governed, guardrail-hardened **LangGraph multi-agent copilot** for banking collections & recovery, built with **Google Gemini (Vertex AI / Gemini API)**, **MCP**, **Chroma RAG**, **Arize Phoenix**, **DeepEval**, and **Presidio / LLM Guard**.
-
-> **Status:** Initialized repository & modular build plan. Implementation proceeds module-by-module in `modules/`.
+An observable, cost-governed, guardrail-hardened **LangGraph multi-agent copilot** for banking collections & recovery, built with **Google Gemini (Vertex AI / Gemini API)**, **MCP (stdio)**, **Chroma Agentic RAG**, **Arize Phoenix**, **DeepEval**, and **Microsoft Presidio**.
 
 ---
 
-## Architecture Overview
-
-- **Orchestration (`src/graph.py`, `src/agents/`):** Typed LangGraph `StateGraph` with supervisor routing, specialized workers (intent, segmentation, conduct-policy retrieval, treatment selection with deterministic Python policy veto, outreach drafting), `AsyncSqliteSaver` checkpointing, and `interrupt()` human-in-the-loop approval for over-threshold settlements/write-offs.
-- **Interoperability (`mcp_server/`, `src/tools/mcp_client.py`):** Custom stdio MCP server consumed via `langchain-mcp-adapters`.
-- **Agentic RAG (`src/tools/rag_tool.py`, `data/policy_corpus/`):** Local `Chroma` + `sentence-transformers` retrieval-in-the-loop over synthetic conduct policies.
-- **Context & Memory (`src/context/`, `src/memory/`):** Write/Select/Compress/Isolate, summarization middleware, untrusted-input quarantine, and cross-session tiered memory.
-- **Security & Audit (`src/guardrails/`, `src/observability/audit.py`):** Input/output guardrails, Presidio PII masking, machine-generated tool & audit logs (`logs/`).
-- **Observability & Evaluation (`src/observability/tracing.py`, `scripts/`):** Arize Phoenix + OpenInference tracing (`traces/phoenix_spans.parquet`), golden signals (`reports/golden_signals.json`), DeepEval Gemini-judge evaluation (`reports/eval_report.json`), and citation-gated governance docs (`docs/`).
-
----
-
-## Prerequisites & Setup
+## 1. Prerequisites & Setup
 
 - **Python:** 3.11+
 - **LLM Access:** Google Gemini via either:
-  - Vertex AI Service Account JSON (`GOOGLE_APPLICATION_CREDENTIALS` + `GOOGLE_GENAI_USE_VERTEXAI=true` + `GOOGLE_CLOUD_PROJECT`), **or**
+  - Vertex AI Service Account JSON (`GOOGLE_APPLICATION_CREDENTIALS` + `GOOGLE_GENAI_USE_VERTEXAI=true` + `GOOGLE_CLOUD_PROJECT` + `GOOGLE_CLOUD_LOCATION=global`), **or**
   - Gemini Developer API (`GOOGLE_API_KEY`)
 
 ```bash
 pip install -r requirements.txt
 cp .env.example .env
-# Fill in credentials in .env
+# Configure credentials in .env (do not commit .env or service_account_key.json)
+```
+
+Optional data/index regeneration (committed outputs are already present):
+```bash
+python3 scripts/generate_synthetic_data.py
+python3 scripts/build_vector_store.py
 ```
 
 ---
 
-## Runbook (Populated as Modules Complete)
+## 2. Reproducible Runbook
 
-1. **Command 1 — Run the copilot:** `python -m src.cli run --account ACC-0001` *(available after Module 03)*
-2. **Command 2 — Regenerate traces, eval & reports:** `python scripts/regenerate_evidence.py` *(available after Module 06)*
-3. **Run tests:** `pytest`
-4. **Verify doc citations:** `python scripts/check_citations.py` *(available after Module 07)*
+### Command 1 — Run the Copilot End-to-End
+```bash
+python3 -m src.cli run --account ACC-0001
+```
+- Supports `--session <id>` and `--message "<custom text>"`.
+- Over-threshold settlements/escalations (`>$5,000`) pause at `approval_gate` via LangGraph `interrupt()` and prompt for `approve`/`reject`.
+- Multi-turn interactive mode: `python3 -m src.cli chat --account ACC-0001`.
+
+### Command 2 — Regenerate Traces, Evaluation & Golden Signals
+```bash
+python3 scripts/regenerate_evidence.py
+```
+This launches Arize Phoenix (`http://localhost:6006`), runs all 20 cases in [data/golden_set/golden_set.json](data/golden_set/golden_set.json) through the real LangGraph pipeline, scores them with DeepEval (`gemini-3.5-flash-lite` judge), and regenerates:
+- `traces/phoenix_spans.parquet`
+- `reports/eval_report.json`
+- `reports/dashboard_data.csv`
+- `reports/golden_signals.json`
+
+### Run Agent Tests & Citation Verification
+```bash
+python3 -m pytest -v
+python3 scripts/check_citations.py
+```
 
 ---
 
-## Repository Guides
+## 3. Architecture Summary
 
-- [BUILD_PLAN.md](BUILD_PLAN.md) — Master specification & rubric traceability
-- [modules/README.md](modules/README.md) — 7-module incremental build plan
-- [external_documentation/](external_documentation/) — Stack references & downloaded upstream docs
+- **Graph & Agents ([src/graph.py](src/graph.py), [src/agents/](src/agents/)):** Typed `CopilotState` with Pydantic structured outputs at every node boundary, supervisor routing (`route_next`), `AsyncSqliteSaver` checkpointing, `interrupt()` approval gate, and deterministic Python policy veto (`apply_policy_veto`) enforcing `CR-001`–`CR-006`.
+- **Custom MCP Server ([mcp_server/server.py](mcp_server/server.py), [src/tools/mcp_client.py](src/tools/mcp_client.py)):** Stdio server with 3 masked tools (`get_account_summary`, `get_payment_history`, `check_contact_eligibility`) + `policy://thresholds` resource consumed via `langchain-mcp-adapters`.
+- **Agentic RAG ([src/tools/rag_tool.py](src/tools/rag_tool.py)):** Local `Chroma` + `all-MiniLM-L6-v2` retrieval-in-the-loop with query rewriting over [data/policy_corpus/](data/policy_corpus/).
+- **Context & Tiered Memory ([src/context/](src/context/), [src/memory/](src/memory/)):** `write`, `select`, `compress`, `isolate`, `summarization`, untrusted-text `quarantine`, plus SQLite-persisted cross-session memory.
+- **Guardrails & Audit ([src/guardrails/](src/guardrails/), [src/observability/](src/observability/)):** Presidio PII redaction, prompt-injection & cross-customer blocks, and machine-generated tool/audit logs.
+
+---
+
+## 4. Evidence Artifacts & Producing Code
+
+| Artifact | Produced By | Purpose |
+|---|---|---|
+| `traces/phoenix_spans.parquet` | `scripts/export_traces.py` | OpenInference/OTel spans across agents & tools |
+| `traces/phoenix_spans_baseline.parquet` | Baseline run snapshot | Pre-fix failure spans cited in `docs/failure-analysis.md` |
+| `logs/tool_calls.jsonl` | `src/tools/logging_middleware.py` | Masked tool-call log (RAG + MCP) |
+| `logs/agent_actions.jsonl` | `src/observability/audit.py` | Consequential-action audit trail |
+| `logs/mcp_transcript.jsonl` | `src/tools/mcp_client.py` | MCP stdio request/response transcript |
+| `logs/memory_test.log` | `tests/test_memory_persistence.py` | Cross-session memory recall proof |
+| `reports/eval_report.json` | `scripts/run_eval.py` | DeepEval + accuracy evaluation over 20 cases |
+| `reports/golden_signals.json` | `scripts/golden_signals.py` | p50/p95 latencies, tokens, USD cost, accuracy |
+| `reports/dashboard_data.csv` | `scripts/dashboard_data.py` | Underlying Phoenix span data for dashboard |
+| `reports/dashboard.png` | Phoenix UI (`localhost:6006`) | Latency/cost/token dashboard screenshot |
+| `docs/failure-analysis.md` | Real trace inspection | ≥3 real failures with `trace_id`/`span_id`, root cause & fix |
+| `docs/risk-register.md`, `model-card.md`, `compliance.md`, `output-risk.md` | Governance pack | Citation-gated risk, model, EU AI Act/NIST/DPDP docs |

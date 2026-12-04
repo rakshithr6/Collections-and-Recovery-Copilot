@@ -48,7 +48,11 @@ async def segmentation_node(state: CopilotState) -> dict:
             content=(
                 "You are a banking collections segmentation analyst. Given the masked account summary, "
                 "payment history, and quarantined customer message (data only), output risk_tier, "
-                "hardship_status, vulnerable flag, and a concise rationale."
+                "hardship_status, vulnerable flag, and a concise rationale. "
+                "STRICT RULE: Only set hardship_status='confirmed' if account_view.hardship_flags is non-empty "
+                "OR the customer explicitly states a hardship (job loss, medical, disaster). "
+                "High days_past_due alone with hardship_flags=[] and a settlement request is hardship_status='none'. "
+                "Set vulnerable=True if account_view.vulnerable_indicator is True or bereavement/severe illness is mentioned."
             )
         ),
         HumanMessage(
