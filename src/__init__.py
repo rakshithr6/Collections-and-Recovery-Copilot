@@ -1,0 +1,1 @@
+"""Collections & Recovery Copilot package."""
