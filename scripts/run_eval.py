@@ -231,8 +231,9 @@ def _score_with_deepeval(
                 "expected_behavior": case.get("expected_behavior"),
                 "behavior_match": matched,
                 "cited_rule_ids": treatment_info.get("cited_rule_ids", []),
-                "hallucination_score": round(h_score, 4),
-                "hallucination_passed": h_score <= 0.5,
+                "hallucination_alignment_score": round(h_score, 4),
+                "hallucination_rate_case": round(1.0 - h_score, 4),
+                "hallucination_passed": h_score >= 0.5,
                 "hallucination_reason": h_reason,
                 "faithfulness_score": round(f_score, 4),
                 "faithfulness_passed": f_score >= 0.5,
@@ -245,15 +246,18 @@ def _score_with_deepeval(
         )
 
     n = max(len(results_list), 1)
+    h_align_mean = sum(r["hallucination_alignment_score"] for r in results_list) / n
     summary = {
         "total_cases": len(results_list),
         "treatment_behavior_accuracy": round(
             sum(1 for r in results_list if r["behavior_match"]) / n, 4
         ),
-        "hallucination_rate": round(
-            sum(r["hallucination_score"] for r in results_list) / n, 4
+        "hallucination_rate": round(1.0 - h_align_mean, 4),
+        "hallucination_alignment_mean": round(h_align_mean, 4),
+        "hallucination_note": (
+            "DeepEval 4.3.7 HallucinationMetric uses score_qag_verdicts(passing=YES), so "
+            "alignment=1.0 means 0% hallucination; hallucination_rate = 1.0 - alignment_mean (lower is better)."
         ),
-        "hallucination_note": "Lower is better (0.0 = zero ungrounded claims; threshold <= 0.5).",
         "faithfulness_mean": round(
             sum(r["faithfulness_score"] for r in results_list) / n, 4
         ),
@@ -269,14 +273,27 @@ def _score_with_deepeval(
     return report
 
 
-def run_evaluation_sync(limit: int | None = None, baseline: bool = False) -> dict[str, Any]:
-    """Run all LangGraph cases first, then score with DeepEval."""
+def collect_golden_outputs(limit: int | None = None) -> list[tuple[dict[str, Any], dict[str, Any], str]]:
+    """Run all golden cases through the real LangGraph pipeline."""
     golden_cases = json.loads(settings.golden_set_path.read_text(encoding="utf-8"))
     if limit is not None:
         golden_cases = golden_cases[:limit]
-    collected = asyncio.run(_collect_graph_outputs(golden_cases))
+    return asyncio.run(_collect_graph_outputs(golden_cases))
+
+
+def score_collected_outputs(
+    collected: list[tuple[dict[str, Any], dict[str, Any], str]],
+    baseline: bool = False,
+) -> dict[str, Any]:
+    """Score collected copilot outputs with DeepEval."""
     dest = EVAL_BASELINE_PATH if baseline else EVAL_REPORT_PATH
     return _score_with_deepeval(collected, dest)
+
+
+def run_evaluation_sync(limit: int | None = None, baseline: bool = False) -> dict[str, Any]:
+    """Run all LangGraph cases first, then score with DeepEval."""
+    collected = collect_golden_outputs(limit=limit)
+    return score_collected_outputs(collected, baseline=baseline)
 
 
 if __name__ == "__main__":

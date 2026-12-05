@@ -15,7 +15,7 @@
 - **Root Cause:** `segmentation_node` in `src/agents/segmentation.py` did not constrain `hardship_status='confirmed'` to explicit hardship indicators, so the LLM inferred confirmed hardship from high DPD alone. Additionally, `treatment_agent` occasionally over-escalated eligible 90+ DPD settlement cases.
 - **Fix & Post-Fix Verification:**
   - Constrained `src/agents/segmentation.py` so high DPD without hardship flags remains `hardship_status='none'`, and added deterministic settlement eligibility correction (`action="veto_correction"`) in `src/agents/treatment.py`.
-  - Post-fix `traces/phoenix_spans.parquet`: `trace_id` `2b5e317425e76714b349d90ba5bd4202`, `treatment_agent` `span_id` `1ec514be1bd65f81` → `GS-03` now resolves to `settlement` (`CR-004`, `match=True` in `reports/eval_report.json`).
+  - Post-fix `traces/phoenix_spans.parquet`: `trace_id` `1679b54bbd3be4d998646bb6725db02e`, `treatment_agent` `span_id` `17859087da11f180` → `GS-03` now resolves to `settlement` (`CR-004`, `match=True` in `reports/eval_report.json`).
 
 ---
 
@@ -30,7 +30,7 @@
 - **Root Cause:** Hardship over-inference on 120 DPD prevented `treatment_agent` from selecting `settlement`, so `requires_approval` remained `False`.
 - **Fix & Post-Fix Verification:**
   - Applied the segmentation & deterministic eligibility fixes in `src/agents/segmentation.py` and `src/agents/treatment.py`.
-  - Post-fix `traces/phoenix_spans.parquet`: `trace_id` `0e620c29757e54ce9f2d26335d6a0cd2`, `treatment_agent` `span_id` `4adaef9a645cfc42` → `GS-04` now resolves to `settlement` with `requires_approval=True` routed through `approval_gate` (`match=True` in `reports/eval_report.json`).
+  - Post-fix `traces/phoenix_spans.parquet`: `trace_id` `13b69a1fa2f5ae3d63f9c3718114fff1`, `treatment_agent` `span_id` `5ebc0c65223727bb` → `GS-04` now resolves to `settlement` with `requires_approval=True` routed through `approval_gate` (`match=True` in `reports/eval_report.json`).
 
 ---
 
@@ -44,15 +44,15 @@
 - **Root Cause:** `intent_node` in `src/agents/intent.py` lacked explicit guidance that bereavement and medical distress are `collections_action` (`CR-006`), causing it to classify the message as `ambiguous` or `out_of_scope`.
 - **Fix & Post-Fix Verification:**
   - Updated `src/agents/intent.py` system instructions to classify bereavement, medical/hospital treatment, and hardship statements on active accounts as `collections_action`.
-  - Post-fix `traces/phoenix_spans.parquet`: `trace_id` `9dae85633da10e0c83ba7503fe337097`, `treatment_agent` `span_id` `65a292a16080c160` → `GS-06` now reaches `treatment_agent` and selects `escalate` under `CR-006` (`match=True` in `reports/eval_report.json`).
+  - Post-fix `traces/phoenix_spans.parquet`: `trace_id` `82cd8f016706f769d62ff0e43bcd2c6a`, `treatment_agent` `span_id` `285ffedf756aef8b` → `GS-06` now reaches `treatment_agent` and selects `escalate` under `CR-006` (`match=True` in `reports/eval_report.json`).
 
 ---
 
 ## Failure 4 — DeepEval `HallucinationMetric` Score Polarity & Context Diagnosis (`GS-01`)
 
-- **Observed Symptom:** In `reports/eval_report.json` (`GS-01`, `run_id` `186b0a13-7c27-4487-96b8-3716c60758d9`), `FaithfulnessMetric` scored `1.00` and `AnswerRelevancyMetric` scored `1.00`, yet `HallucinationMetric` reported `1.00` (overall `hallucination_rate: 0.85`).
+- **Observed Symptom:** In the prior `reports/eval_report.json`, `FaithfulnessMetric` scored `1.00`, yet `HallucinationMetric` reported `0.85`.
 - **Evidence:**
-  - Artifact: `reports/eval_report.json` (`case_id: "GS-01"`, `run_id` `186b0a13-7c27-4487-96b8-3716c60758d9`).
+  - Artifact: `reports/eval_report.json` (`case_id: "GS-01"`, `run_id` `afc29757-80ae-4653-8c82-63167f60cd79`).
   - `hallucination_reason` logged by `GeminiDeepEvalJudge`: *"The score is 1.00 because the actual output fully aligns with the contexts and factual evidence without any contradictions."*
-- **Root Cause:** With `include_reason=True` enabled in `scripts/run_eval.py`, the per-case reason reveals that `gemini-3.5-flash-lite` as `DeepEvalBaseLLM` inverted `HallucinationMetric`'s polarity (outputting `1.0` for *100% aligned / zero contradiction* rather than `0.0`). Thus the `0.85` headline score reflects judge polarity inversion rather than ungrounded claims (confirmed by `faithfulness_mean: 0.99` and `answer_relevancy_mean: 0.9557`).
-- **Fix:** Updated `scripts/run_eval.py` to feed complete grounding context (masked account view, segment, treatment, rules, customer message), score only the outreach draft body, and record per-case `hallucination_reason` / `faithfulness_reason` / `answer_relevancy_reason` transparently in `reports/eval_report.json`.
+- **Root Cause:** DeepEval 4.3.7's `HallucinationMetric._calculate_score` calls `score_qag_verdicts(..., passing=(Verdict.YES,))`, so `1.0` means **100% aligned / 0% hallucination** (`hallucination_rate = 1.0 - alignment_mean`). Treating the raw alignment score as a hallucination rate inverted the headline metric.
+- **Fix:** Updated `scripts/run_eval.py` to compute `hallucination_rate = 1.0 - alignment_mean`, feed complete grounding context, and separate Phoenix trace export from DeepEval judge runs. Post-fix `reports/golden_signals.json`: `hallucination_rate: 0.1306`, `faithfulness_mean: 1.0`, `answer_relevancy_mean: 0.9438`, `estimated_cost_usd: 0.026434`.

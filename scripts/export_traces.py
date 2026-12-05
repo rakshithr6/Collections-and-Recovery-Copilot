@@ -48,6 +48,10 @@ def export_traces(project_name: str | None = None, out_path: Path | None = None)
         if col in df.columns:
             df[col] = df[col].apply(_mask_cell)
 
+    # Normalize mixed-type object columns (e.g. 'events') so pyarrow.to_parquet never fails
+    for col in df.select_dtypes(include=["object"]).columns:
+        df[col] = df[col].apply(lambda v: None if v is None else (v if isinstance(v, str) else str(v)))
+
     df.to_parquet(dest)
     print(f"Exported {len(df)} spans (masked) -> {dest}")
     return dest

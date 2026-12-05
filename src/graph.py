@@ -67,6 +67,18 @@ async def input_guard_node(state: CopilotState) -> dict[str, Any]:
         "guardrail_flags": flags,
         "long_term_facts": recalled,
         "messages": msgs,
+        # Reset per-turn decision fields so multi-turn chat never reuses stale turn-1 state (AC-05)
+        "intent": "",
+        "intent_confidence": 0.0,
+        "segment": {},
+        "retrieved_rules": [],
+        "treatment": {},
+        "outreach_draft": {},
+        "requires_approval": False,
+        "approval_status": "n/a",
+        "step_count": 0,
+        "errors": [],
+        "final_response": "",
     }
 
 

@@ -7,6 +7,8 @@ from functools import lru_cache
 from typing import Any
 
 _REGEX_RULES: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b"), "[REDACTED_PAN]"),
+    (re.compile(r"\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b"), "[REDACTED_AADHAAR]"),
     (re.compile(r"\b\d{12,19}\b"), "[REDACTED_ACCOUNT_NUM]"),
     (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[REDACTED_EMAIL]"),
     (re.compile(r"\+?\d[\d\-\s]{7,}\d"), "[REDACTED_PHONE]"),
@@ -19,6 +21,7 @@ _AMOUNT_REGEXES: list[tuple[re.Pattern[str], str]] = [
         re.compile(r'((?:balance_due|credit_limit|estimated_amount|amount|waived_amount)\\?["\']?\s*:\s*)\d+(?:\.\d+)?'),
         r'\1"[MASKED_AMOUNT]"',
     ),
+    (re.compile(r"(?:₹|INR\s?)\d[\d,]*(?:\.\d{1,2})?"), "[MASKED_AMOUNT]"),
     (re.compile(r"\$?\d[\d,]*\.\d{2}\b"), "[MASKED_AMOUNT]"),
     (re.compile(r"\$\d[\d,]*\b"), "[MASKED_AMOUNT]"),
 ]

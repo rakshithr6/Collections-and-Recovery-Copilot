@@ -1,34 +1,34 @@
 {
   "project": "collections-copilot",
   "model": "gemini-3.5-flash-lite",
-  "total_spans": 1000,
+  "total_spans": 517,
   "latency_ms": {
     "thinking_llm": {
-      "count": 229,
-      "p50_ms": 1272.26,
-      "p95_ms": 2969.4
+      "count": 55,
+      "p50_ms": 3045.25,
+      "p95_ms": 4720.97
     },
     "acting_chain_agent": {
-      "count": 727,
-      "p50_ms": 10.65,
-      "p95_ms": 3086.72
+      "count": 410,
+      "p50_ms": 17.45,
+      "p95_ms": 17004.16
     },
     "tool": {
-      "count": 44,
-      "p50_ms": 2445.26,
-      "p95_ms": 3521.32
+      "count": 52,
+      "p50_ms": 3186.01,
+      "p95_ms": 3490.2
     }
   },
   "tokens": {
-    "input": 142429,
-    "output": 25211,
-    "total": 167640
+    "input": 39730,
+    "output": 5806,
+    "total": 45536
   },
-  "estimated_cost_usd": 0.105756,
+  "estimated_cost_usd": 0.026434,
   "evaluation": {
-    "treatment_behavior_accuracy": 1.0,
-    "hallucination_rate": 0.85,
-    "faithfulness_mean": 0.99,
-    "answer_relevancy_mean": 0.9557
+    "treatment_behavior_accuracy": 0.9,
+    "hallucination_rate": 0.1306,
+    "faithfulness_mean": 1.0,
+    "answer_relevancy_mean": 0.9438
   }
 }

@@ -33,4 +33,4 @@
 
 ## 5. Known Failure Modes & Evaluation Notes
 - Observed real failures and post-fix trace IDs are documented in [`docs/failure-analysis.md`](failure-analysis.md).
-- **Evaluation Results (`reports/eval_report.json` & `reports/golden_signals.json`):** `100%` (20/20) treatment/behavior accuracy, `0.99` faithfulness mean, `0.9557` answer relevancy mean. As documented in `docs/failure-analysis.md` Failure 4, the `0.85` `HallucinationMetric` score reflects Gemini judge polarity inversion (`1.0` = 100% aligned per `hallucination_reason`) rather than ungrounded claims.
+- **Evaluation Results (`reports/eval_report.json` & `reports/golden_signals.json`):** `90%` (18/20) treatment/behavior accuracy, `0.1306` hallucination rate, `1.0` faithfulness mean, `0.9438` answer relevancy mean, and `$0.026434` pure-copilot cost across 517 spans.

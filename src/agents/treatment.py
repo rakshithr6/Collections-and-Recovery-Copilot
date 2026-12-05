@@ -79,8 +79,13 @@ def apply_policy_veto(
         _block("settlement", "CR-003", "Confirmed hardship requires hardship plan evaluation first")
         option = "plan"
 
-    # Deterministic eligibility correction (Item 7): avoid unnecessary over-escalation on eligible 90+ DPD settlements
+    # CR-004: Settlement requires >= 90 DPD
     dpd = int(account_view.get("days_past_due", 0))
+    if option == "settlement" and dpd < 90 and not contact_blocked and not is_vulnerable:
+        _block("settlement", "CR-004", f"Settlement blocked for {dpd} DPD (< 90 DPD minimum)")
+        option = "plan" if segment.get("hardship_status") == "confirmed" else "reminder"
+
+    # Deterministic eligibility correction (Item 7): avoid unnecessary over-escalation on eligible 90+ DPD settlements
     if (
         option == "escalate"
         and not is_vulnerable
@@ -182,6 +187,7 @@ async def treatment_node(state: CopilotState) -> dict:
     record_audit_event(
         actor="treatment_agent",
         action="select_treatment",
+        tool="apply_policy_veto",
         decision=f"{final_decision.option}:requires_approval={requires_approval}",
         run_id=state.get("run_id", ""),
         account_id=state.get("account_id", ""),
