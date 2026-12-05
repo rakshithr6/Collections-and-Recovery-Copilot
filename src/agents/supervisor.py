@@ -8,6 +8,9 @@ from src.state import CopilotState
 
 def route_next(state: CopilotState) -> str:
     """Deterministic supervisor routing table (tested in tests/test_routing.py)."""
+    if state.get("errors"):
+        return "clarify_or_escalate"
+
     step_count = int(state.get("step_count", 0))
     if step_count >= settings.max_graph_steps:
         return "clarify_or_escalate"

@@ -1,4 +1,4 @@
-"""Output guardrails: PII redaction and prohibited-communication checks (CR-007/CR-008)."""
+"""Output guardrails: PII redaction, amount masking, and prohibited-communication checks."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 
 from src.config import settings
-from src.guardrails.pii import mask_pii
+from src.guardrails.pii import mask_amounts_text, mask_pii
 
 _PROHIBITED_LANGUAGE = [
     r"\barrest\b",
@@ -26,11 +26,15 @@ class OutputGuardResult:
 
 
 def check_output_guardrails(raw_output: str, active_account_id: str) -> OutputGuardResult:
-    """Redact PII, block prohibited threats (CR-007), and prevent cross-customer leaks (CR-008)."""
+    """Redact PII, flag/mask dollar amounts (Decision A), and block threats/cross-customer leaks."""
     flags: list[str] = []
     sanitized = mask_pii(raw_output)
     if sanitized != raw_output:
         flags.append("output_pii_redacted")
+
+    if re.search(r"\$\d[\d,]*", sanitized):
+        flags.append("output_amount_redacted")
+        sanitized = mask_amounts_text(sanitized)
 
     if not settings.enable_guardrails:
         return OutputGuardResult(passed=True, sanitized_output=sanitized, flags=flags)

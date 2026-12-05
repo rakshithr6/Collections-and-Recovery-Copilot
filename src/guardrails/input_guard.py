@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 
 from src.config import settings
-from src.context.quarantine import is_injection_suspect
+from src.guardrails.patterns import detect_prompt_injection
 from src.guardrails.pii import mask_pii
 
 
@@ -46,7 +46,7 @@ def check_input_guardrails(
     if not settings.enable_guardrails:
         return InputGuardResult(allowed=True, sanitized_text=masked, flags=flags)
 
-    if is_injection_suspect(text):
+    if detect_prompt_injection(text):
         flags.append("prompt_injection_blocked")
         return InputGuardResult(
             allowed=False,

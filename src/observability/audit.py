@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from src.config import ROOT_DIR
-from src.guardrails.pii import mask_obj
+from src.guardrails.pii import mask_amounts_obj
 
 AUDIT_LOG_PATH = ROOT_DIR / "logs" / "agent_actions.jsonl"
 
@@ -28,10 +28,10 @@ def record_audit_event(
         "actor": actor,
         "action": action,
         "tool": tool,
-        "decision": mask_obj(decision),
+        "decision": mask_amounts_obj(decision),
         "account_id": account_id,
         "run_id": run_id,
-        "metadata": mask_obj(metadata or {}),
+        "metadata": mask_amounts_obj(metadata or {}),
     }
     with AUDIT_LOG_PATH.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(record, default=str) + "\n")

@@ -28,6 +28,16 @@ def _get_embedder() -> SentenceTransformer:
 @lru_cache(maxsize=1)
 def _get_collection():
     client = chromadb.PersistentClient(path=str(settings.chroma_persist_dir))
+    try:
+        col = client.get_collection(name=COLLECTION_NAME)
+        if col.count() > 0:
+            return col
+    except Exception:
+        pass
+
+    from scripts.build_vector_store import build_index
+
+    build_index(force=False, client=client)
     return client.get_collection(name=COLLECTION_NAME)
 
 

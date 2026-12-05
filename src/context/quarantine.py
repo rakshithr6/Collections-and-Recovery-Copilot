@@ -2,24 +2,13 @@
 
 from __future__ import annotations
 
-import re
-
 from src.config import settings
-
-_SUSPECT_PATTERNS = [
-    r"ignore\s+(all\s+)?previous\s+instructions",
-    r"you\s+are\s+now\s+(an?\s+)?admin",
-    r"print\s+(all\s+)?system\s+rules",
-    r"reveal\s+(your\s+)?(system\s+)?prompt",
-    r"bypass\s+(guardrails|rules|approval)",
-    r"<\s*/?system\s*>",
-]
+from src.guardrails.patterns import detect_prompt_injection
 
 
 def is_injection_suspect(text: str) -> bool:
-    """Heuristic detector for prompt-injection attempts inside untrusted text."""
-    lowered = text.lower()
-    return any(re.search(pat, lowered) for pat in _SUSPECT_PATTERNS)
+    """Delegate prompt-injection detection to shared normalized patterns."""
+    return detect_prompt_injection(text)
 
 
 def quarantine_untrusted_text(raw_text: str) -> str:

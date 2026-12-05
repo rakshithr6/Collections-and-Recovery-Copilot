@@ -45,12 +45,14 @@ class Settings:
     gemini_judge_model: str = os.getenv("GEMINI_JUDGE_MODEL", "gemini-3.5-flash-lite")
     embedding_model: str = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 
-    # Domain thresholds & loop guards
+    # Domain thresholds & loop/resilience guards
     settlement_approval_threshold: float = float(os.getenv("SETTLEMENT_APPROVAL_THRESHOLD", "5000.0"))
     max_contacts_per_7_days: int = int(os.getenv("MAX_CONTACTS_PER_7_DAYS", "3"))
     quiet_hours_start: int = int(os.getenv("QUIET_HOURS_START", "21"))
     quiet_hours_end: int = int(os.getenv("QUIET_HOURS_END", "8"))
     max_graph_steps: int = int(os.getenv("MAX_GRAPH_STEPS", "15"))
+    llm_timeout_s: float = float(os.getenv("LLM_TIMEOUT_S", "30.0"))
+    llm_max_retries: int = int(os.getenv("LLM_MAX_RETRIES", "2"))
 
     # Storage & observability paths
     accounts_path: Path = ROOT_DIR / "data" / "accounts" / "synthetic_accounts.json"
@@ -92,6 +94,8 @@ def get_llm(model_name: str | None = None, temperature: float = 0.0) -> ChatGoog
                 project=settings.google_cloud_project,
                 location=settings.google_cloud_location,
                 vertexai=True,
+                timeout=settings.llm_timeout_s,
+                max_retries=settings.llm_max_retries,
             )
 
     if settings.google_api_key:
@@ -99,6 +103,8 @@ def get_llm(model_name: str | None = None, temperature: float = 0.0) -> ChatGoog
             model=model,
             temperature=temperature,
             google_api_key=settings.google_api_key,
+            timeout=settings.llm_timeout_s,
+            max_retries=settings.llm_max_retries,
         )
 
     raise RuntimeError(

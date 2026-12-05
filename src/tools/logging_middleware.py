@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable
 
 from src.config import ROOT_DIR
-from src.guardrails.pii import mask_obj
+from src.guardrails.pii import mask_amounts_obj
 
 TOOL_LOG_PATH = ROOT_DIR / "logs" / "tool_calls.jsonl"
 
@@ -34,8 +34,8 @@ def log_tool_call(
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "agent": agent,
         "tool_name": tool_name,
-        "args": mask_obj(args),
-        "result": _truncate(mask_obj(result)),
+        "args": mask_amounts_obj(args),
+        "result": _truncate(mask_amounts_obj(result)),
         "latency_ms": round(latency_ms, 2),
         "status": status,
     }

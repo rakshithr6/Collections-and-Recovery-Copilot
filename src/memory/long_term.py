@@ -59,7 +59,12 @@ class PersistentLongTermMemory:
             self.store.put(
                 ("accounts", account_id),
                 key,
-                {"key": key, "value": val, "updated_at": updated_at},
+                {
+                    "key": key,
+                    "value": val,
+                    "source": "untrusted_customer_history",
+                    "updated_at": updated_at,
+                },
             )
 
     def remember_fact(self, account_id: str, key: str, value: str) -> dict[str, Any]:
@@ -78,7 +83,12 @@ class PersistentLongTermMemory:
                 (account_id, key, masked_val, now),
             )
             conn.commit()
-        record = {"key": key, "value": masked_val, "updated_at": now}
+        record = {
+            "key": key,
+            "value": masked_val,
+            "source": "untrusted_customer_history",
+            "updated_at": now,
+        }
         self.store.put(("accounts", account_id), key, record)
         return record
 

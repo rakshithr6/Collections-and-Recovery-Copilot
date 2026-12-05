@@ -10,6 +10,7 @@ from src.config import get_llm
 from src.context.isolate import isolate_worker_context
 from src.context.select import select_recent_history
 from src.context.write import write_scratchpad_note
+from src.resilience import safe_ainvoke
 from src.state import CopilotState, SegmentResult
 from src.tools.mcp_client import load_mcp_tools_with_logging
 
@@ -22,7 +23,7 @@ async def segmentation_node(state: CopilotState) -> dict:
     contact_eligibility = state.get("contact_eligibility")
 
     if not (account_view and payment_history and contact_eligibility):
-        tools = {t.name: t for t in await load_mcp_tools_with_logging()}
+        tools = {t.name: t for t in await load_mcp_tools_with_logging(agent_name="segmentation_agent")}
         account_view = await tools["get_account_summary"].ainvoke({"account_id": account_id})
         payment_history = await tools["get_payment_history"].ainvoke({"account_id": account_id})
         contact_eligibility = await tools["check_contact_eligibility"].ainvoke(
@@ -63,7 +64,15 @@ async def segmentation_node(state: CopilotState) -> dict:
             )
         ),
     ]
-    seg: SegmentResult = await llm.ainvoke(prompt)
+    seg, err = await safe_ainvoke(
+        llm,
+        prompt,
+        actor="segmentation_agent",
+        account_id=account_id,
+        run_id=state.get("run_id", ""),
+    )
+    if err or seg is None:
+        return {"errors": state.get("errors", []) + [err or "segmentation_agent failed"]}
     scratchpad = write_scratchpad_note(state.get("scratchpad"), "segmentation_rationale", seg.rationale)
     return {
         "account_view": account_view,

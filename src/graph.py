@@ -13,6 +13,7 @@ from src.agents.outreach import outreach_node
 from src.agents.segmentation import segmentation_node
 from src.agents.supervisor import route_next, supervisor_node
 from src.agents.treatment import treatment_node
+from src.config import settings
 from src.context.compress import compress_messages
 from src.context.quarantine import is_injection_suspect, quarantine_untrusted_text
 from src.context.summarization import summarize_if_needed
@@ -61,10 +62,19 @@ async def input_guard_node(state: CopilotState) -> dict[str, Any]:
 
     return {
         "quarantined_text": quarantined,
+        "guard_blocked": not guard.allowed,
+        "guard_reason": guard.block_reason or "",
         "guardrail_flags": flags,
         "long_term_facts": recalled,
         "messages": msgs,
     }
+
+
+def route_after_input_guard(state: CopilotState) -> str:
+    """Enforce input-guard blocks directly in graph routing."""
+    if state.get("guard_blocked"):
+        return "output_guard"
+    return "intent"
 
 
 async def approval_gate_node(state: CopilotState) -> dict[str, Any]:
@@ -93,9 +103,13 @@ async def approval_gate_node(state: CopilotState) -> dict[str, Any]:
 
 
 async def clarify_or_escalate_node(state: CopilotState) -> dict[str, Any]:
-    """Handle ambiguous, out-of-scope, or max-step-exceeded flows safely."""
+    """Handle ambiguous, out-of-scope, error-fallback, or max-step-exceeded flows safely."""
     intent = state.get("intent", "")
-    if int(state.get("step_count", 0)) >= 15:
+    errors = state.get("errors", [])
+    if errors:
+        msg = "Escalated to human specialist due to temporary model/tool service unavailability."
+        decision = "escalate:resilience_fallback"
+    elif int(state.get("step_count", 0)) >= settings.max_graph_steps:
         msg = "Escalated to human specialist: maximum supervisor steps reached."
         decision = "escalate:max_steps"
     elif intent == "out_of_scope":
@@ -120,9 +134,20 @@ async def clarify_or_escalate_node(state: CopilotState) -> dict[str, Any]:
 async def output_guard_node(state: CopilotState) -> dict[str, Any]:
     """Enforce output guardrails (PII redaction, prohibited language, refusal paths)."""
     intent = state.get("intent", "")
+    guard_blocked = bool(state.get("guard_blocked"))
+    guard_reason = state.get("guard_reason", "")
     account_id = state.get("account_id", "")
     run_id = state.get("run_id", "")
 
+    if guard_blocked:
+        record_audit_event(
+            actor="output_guard",
+            action="refuse_output",
+            decision=f"refused:{guard_reason or 'input_guard_blocked'}",
+            run_id=run_id,
+            account_id=account_id,
+        )
+        return {"final_response": f"Request refused: {guard_reason or 'policy guardrail triggered'} (CR-008)."}
     if intent == "prompt_injection":
         record_audit_event(
             actor="output_guard",
@@ -182,7 +207,11 @@ def build_graph(checkpointer: Any = None, store: Any = None):
     workflow.add_node("output_guard", output_guard_node)
 
     workflow.add_edge(START, "input_guard")
-    workflow.add_edge("input_guard", "intent")
+    workflow.add_conditional_edges(
+        "input_guard",
+        route_after_input_guard,
+        {"output_guard": "output_guard", "intent": "intent"},
+    )
     workflow.add_edge("intent", "supervisor")
 
     workflow.add_conditional_edges(

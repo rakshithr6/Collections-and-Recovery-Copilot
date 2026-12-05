@@ -17,11 +17,11 @@ cp .env.example .env
 # Configure credentials in .env (do not commit .env or service_account_key.json)
 ```
 
-Optional data/index regeneration (committed outputs are already present):
+Build the local Chroma policy index (also auto-runs on first use; the first run downloads `sentence-transformers/all-MiniLM-L6-v2`):
 ```bash
-python3 scripts/generate_synthetic_data.py
 python3 scripts/build_vector_store.py
 ```
+*(Optional: regenerate synthetic accounts/policies with `python3 scripts/generate_synthetic_data.py`.)*
 
 ---
 
@@ -58,7 +58,8 @@ python3 scripts/check_citations.py
 - **Graph & Agents ([src/graph.py](src/graph.py), [src/agents/](src/agents/)):** Typed `CopilotState` with Pydantic structured outputs at every node boundary, supervisor routing (`route_next`), `AsyncSqliteSaver` checkpointing, `interrupt()` approval gate, and deterministic Python policy veto (`apply_policy_veto`) enforcing `CR-001`–`CR-006`.
 - **Custom MCP Server ([mcp_server/server.py](mcp_server/server.py), [src/tools/mcp_client.py](src/tools/mcp_client.py)):** Stdio server with 3 masked tools (`get_account_summary`, `get_payment_history`, `check_contact_eligibility`) + `policy://thresholds` resource consumed via `langchain-mcp-adapters`.
 - **Agentic RAG ([src/tools/rag_tool.py](src/tools/rag_tool.py)):** Local `Chroma` + `all-MiniLM-L6-v2` retrieval-in-the-loop with query rewriting over [data/policy_corpus/](data/policy_corpus/).
-- **Context & Tiered Memory ([src/context/](src/context/), [src/memory/](src/memory/)):** `write`, `select`, `compress`, `isolate`, `summarization`, untrusted-text `quarantine`, plus SQLite-persisted cross-session memory.
+- **Memory (`src/memory/`):** Short-term (`AsyncSqliteSaver`) + long-term cross-session SQLite store (`PersistentLongTermMemory` + `InMemoryStore`; documented deviation from `langmem` to avoid unused provider dependencies).
+- **Red-Team & Resilience (`scripts/run_redteam.py`, `src/resilience.py`):** 20/20 adversarial probes blocked (`reports/redteam_results.json`), plus `safe_ainvoke` timeouts, retries, and graceful escalation on LLM/tool failure (`tests/test_resilience.py`).
 - **Guardrails & Audit ([src/guardrails/](src/guardrails/), [src/observability/](src/observability/)):** Presidio PII redaction, prompt-injection & cross-customer blocks, and machine-generated tool/audit logs.
 
 ---

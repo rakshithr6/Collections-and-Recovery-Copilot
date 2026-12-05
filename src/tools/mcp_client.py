@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import sys
 import time
@@ -13,8 +14,8 @@ from langchain_mcp_adapters.client import MultiServerMCPClient
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from src.config import ROOT_DIR
-from src.guardrails.pii import mask_obj
+from src.config import ROOT_DIR, settings
+from src.guardrails.pii import mask_amounts_obj
 from src.tools.logging_middleware import log_tool_call
 
 TRANSCRIPT_PATH = ROOT_DIR / "logs" / "mcp_transcript.jsonl"
@@ -44,19 +45,22 @@ def _normalize_mcp_output(raw: Any) -> Any:
     return raw
 
 
-def _wrap_mcp_tool(tool: BaseTool) -> BaseTool:
-    """Wrap an MCP BaseTool so every invocation logs to mcp_transcript.jsonl and tool_calls.jsonl."""
+def _wrap_mcp_tool(tool: BaseTool, agent_name: str = "mcp_caller") -> BaseTool:
+    """Wrap an MCP BaseTool so every invocation logs masked data and enforces timeout."""
     orig_coroutine = tool.coroutine
 
     async def _logged_coroutine(**kwargs: Any) -> Any:
         ts = datetime.now(timezone.utc).isoformat()
         t0 = time.perf_counter()
         try:
-            raw_result = await orig_coroutine(**kwargs)
+            raw_result = await asyncio.wait_for(
+                orig_coroutine(**kwargs),
+                timeout=settings.llm_timeout_s,
+            )
             parsed = _normalize_mcp_output(raw_result)
             latency_ms = (time.perf_counter() - t0) * 1000
-            masked_args = mask_obj(kwargs)
-            masked_resp = mask_obj(parsed)
+            masked_args = mask_amounts_obj(kwargs)
+            masked_resp = mask_amounts_obj(parsed)
             _append_transcript(
                 {
                     "timestamp": ts,
@@ -66,11 +70,11 @@ def _wrap_mcp_tool(tool: BaseTool) -> BaseTool:
                     "status": "ok",
                 }
             )
-            log_tool_call("segmentation_agent", tool.name, masked_args, masked_resp, latency_ms, "ok")
+            log_tool_call(agent_name, tool.name, masked_args, masked_resp, latency_ms, "ok")
             return parsed
         except Exception as exc:
             latency_ms = (time.perf_counter() - t0) * 1000
-            masked_args = mask_obj(kwargs)
+            masked_args = mask_amounts_obj(kwargs)
             _append_transcript(
                 {
                     "timestamp": ts,
@@ -81,7 +85,7 @@ def _wrap_mcp_tool(tool: BaseTool) -> BaseTool:
                 }
             )
             log_tool_call(
-                "segmentation_agent",
+                agent_name,
                 tool.name,
                 masked_args,
                 {"error": str(exc)},
@@ -109,11 +113,11 @@ def get_mcp_connections() -> dict[str, dict[str, Any]]:
     }
 
 
-async def load_mcp_tools_with_logging() -> list[BaseTool]:
+async def load_mcp_tools_with_logging(agent_name: str = "mcp_caller") -> list[BaseTool]:
     """Load tools from CollectionsMCPServer via langchain-mcp-adapters and wrap with transcript logging."""
     client = MultiServerMCPClient(connections=get_mcp_connections(), handle_tool_errors=False)
     tools = await client.get_tools()
-    return [_wrap_mcp_tool(t) for t in tools]
+    return [_wrap_mcp_tool(t, agent_name=agent_name) for t in tools]
 
 
 async def read_policy_thresholds_resource() -> dict[str, Any]:

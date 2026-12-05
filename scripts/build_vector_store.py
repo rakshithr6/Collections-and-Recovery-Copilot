@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 from pathlib import Path
+
+os.environ.setdefault("ANONYMIZED_TELEMETRY", "False")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
 import chromadb
 from sentence_transformers import SentenceTransformer
@@ -32,14 +36,24 @@ def _parse_policy_markdown(path: Path) -> tuple[dict[str, str], str]:
     return meta, body.strip()
 
 
-def build_vector_store() -> int:
+def build_index(force: bool = False, client: chromadb.ClientAPI | None = None) -> int:
     """Index all markdown policy documents into Chroma with local SentenceTransformer embeddings."""
     policy_files = sorted(settings.policy_corpus_dir.glob("*.md"))
     if not policy_files:
         raise FileNotFoundError(f"No policy markdown files found in {settings.policy_corpus_dir}")
 
     settings.chroma_persist_dir.mkdir(parents=True, exist_ok=True)
-    client = chromadb.PersistentClient(path=str(settings.chroma_persist_dir))
+    if client is None:
+        client = chromadb.PersistentClient(path=str(settings.chroma_persist_dir))
+
+    if not force:
+        try:
+            existing = client.get_collection(COLLECTION_NAME)
+            if existing.count() >= len(policy_files):
+                return existing.count()
+        except Exception:
+            pass
+
     try:
         client.delete_collection(COLLECTION_NAME)
     except Exception:
@@ -67,6 +81,11 @@ def build_vector_store() -> int:
     return len(ids)
 
 
+def build_vector_store() -> int:
+    """Backward-compatible wrapper forcing a clean index rebuild."""
+    return build_index(force=True)
+
+
 if __name__ == "__main__":
-    count = build_vector_store()
+    count = build_index(force=True)
     print(f"Indexed {count} policy documents into {settings.chroma_persist_dir} ({COLLECTION_NAME})")
