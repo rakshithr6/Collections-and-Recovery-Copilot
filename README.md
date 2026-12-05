@@ -6,7 +6,7 @@ An observable, cost-governed, guardrail-hardened **LangGraph multi-agent copilot
 
 ## 1. Prerequisites & Setup
 
-- **Python:** 3.11+
+- **Python:** 3.11+ (tested on Python 3.14.5; 3.11–3.13 supported without Python 3.14 C-extension teardown warnings)
 - **LLM Access:** Google Gemini via either:
   - Vertex AI Service Account JSON (`GOOGLE_APPLICATION_CREDENTIALS` + `GOOGLE_GENAI_USE_VERTEXAI=true` + `GOOGLE_CLOUD_PROJECT` + `GOOGLE_CLOUD_LOCATION=global`), **or**
   - Gemini Developer API (`GOOGLE_API_KEY`)

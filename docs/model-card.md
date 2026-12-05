@@ -34,3 +34,4 @@
 ## 5. Known Failure Modes & Evaluation Notes
 - Observed real failures and post-fix trace IDs are documented in [`docs/failure-analysis.md`](failure-analysis.md).
 - **Evaluation Results (`reports/eval_report.json` & `reports/golden_signals.json`):** `100%` (20/20) treatment/behavior accuracy, `0.1679` hallucination rate, `1.0` faithfulness mean, `0.954` answer relevancy mean, and `$0.029699` pure-copilot cost across 551 spans.
+- **Memory Limitation:** `extract_and_store_durable_facts` (`src/memory/long_term.py`) stores keyword-matched customer phrases (PII-masked and tagged `source="untrusted_customer_history"`) rather than structured LLM entity extraction, and `outreach_agent` still defers to `consent_flags.preferred_channel` for channel selection.
