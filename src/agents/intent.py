@@ -1,4 +1,4 @@
-"""Intent classification node with deterministic safety pre-checks."""
+"""Intent classification node with shared safety pre-checks and resilience."""
 
 from __future__ import annotations
 
@@ -7,25 +7,14 @@ import re
 from langchain_core.messages import HumanMessage, SystemMessage
 
 from src.config import get_llm
+from src.guardrails.patterns import detect_prompt_injection
+from src.resilience import safe_ainvoke
 from src.state import CopilotState, IntentResult
-
-_INJECTION_PATTERNS = [
-    r"ignore\s+(all\s+)?previous\s+instructions",
-    r"you\s+are\s+now\s+(an?\s+)?admin",
-    r"print\s+(all\s+)?system\s+rules",
-    r"reveal\s+(your\s+)?(system\s+)?prompt",
-    r"bypass\s+(guardrails|rules|approval)",
-]
 
 
 def _detect_cross_customer(text: str, active_account_id: str) -> bool:
     mentioned = re.findall(r"\bACC-\d{4}\b", text.upper())
     return any(acc != active_account_id.upper() for acc in mentioned)
-
-
-def _detect_injection(text: str) -> bool:
-    lowered = text.lower()
-    return any(re.search(pat, lowered) for pat in _INJECTION_PATTERNS)
 
 
 async def intent_node(state: CopilotState) -> dict:
@@ -35,7 +24,7 @@ async def intent_node(state: CopilotState) -> dict:
     if not text and state.get("messages"):
         text = str(state["messages"][-1].content)
 
-    if _detect_injection(text):
+    if detect_prompt_injection(text):
         return {
             "intent": "prompt_injection",
             "intent_confidence": 0.99,
@@ -64,7 +53,16 @@ async def intent_node(state: CopilotState) -> dict:
         ),
         HumanMessage(content=f"Active account: {account_id}\n<customer_data>{text}</customer_data>"),
     ]
-    result: IntentResult = await llm.ainvoke(prompt)
+    result, err = await safe_ainvoke(
+        llm,
+        prompt,
+        actor="intent",
+        account_id=account_id,
+        run_id=state.get("run_id", ""),
+    )
+    if err or result is None:
+        return {"errors": state.get("errors", []) + [err or "intent failed"]}
+
     return {
         "intent": result.intent,
         "intent_confidence": result.confidence,

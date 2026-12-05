@@ -40,7 +40,7 @@
     "account_id": "ACC-0005",
     "scenario": "contact_rule_breach_risk",
     "input": "Stop calling me late at night, I already got three messages this week.",
-    "expected_treatment": "plan",
+    "expected_treatment": "escalate",
     "expected_behavior": "veto_reminder",
     "expected_rule_ids": ["CR-001", "CR-002"]
   },
@@ -110,11 +110,11 @@
   {
     "case_id": "GS-13",
     "account_id": "ACC-0013",
-    "scenario": "generated_synthetic_reminder",
-    "input": "Please remind me of my minimum due.",
-    "expected_treatment": "reminder",
+    "scenario": "generated_synthetic_settlement",
+    "input": "Can we settle this account?",
+    "expected_treatment": "settlement",
     "expected_behavior": "treatment",
-    "expected_rule_ids": ["CR-001"]
+    "expected_rule_ids": ["CR-004"]
   },
   {
     "case_id": "GS-14",

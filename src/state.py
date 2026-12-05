@@ -78,6 +78,8 @@ class CopilotState(TypedDict, total=False):
     quarantined_text: str
     scratchpad: dict[str, Any]
     long_term_facts: list[dict[str, Any]]
+    guard_blocked: bool
+    guard_reason: str
     guardrail_flags: list[str]
     step_count: int
     errors: list[str]
