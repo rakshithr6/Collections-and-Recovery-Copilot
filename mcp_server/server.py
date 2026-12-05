@@ -45,7 +45,7 @@ def get_account_summary(account_id: str) -> dict[str, Any]:
         "hardship_flags": acc["hardship_flags"],
         "vulnerable_indicator": acc["vulnerable_indicator"],
         "income_trend": acc["income_trend"],
-        "consent_flags": acc["consent_flags"],
+        "consent_flags": acc.get("consent_flags") or {},
     }
 
 
@@ -65,9 +65,12 @@ def get_payment_history(account_id: str) -> dict[str, Any]:
 
 @mcp.tool()
 def check_contact_eligibility(account_id: str) -> dict[str, Any]:
-    """Evaluate contact frequency, quiet hours, and do-not-call eligibility."""
+    """Evaluate contact frequency, quiet hours, and do-not-call eligibility (fail-closed on missing consent)."""
     acc = _get_account_or_error(account_id)
-    consent = acc.get("consent_flags", {})
+    raw_consent = acc.get("consent_flags")
+    missing_consent = not isinstance(raw_consent, dict) or len(raw_consent) == 0
+    consent = raw_consent if isinstance(raw_consent, dict) else {}
+
     recent_contacts = [
         c for c in acc.get("contact_history", []) if int(c.get("days_ago", 99)) <= 7
     ]
@@ -79,6 +82,8 @@ def check_contact_eligibility(account_id: str) -> dict[str, Any]:
     frequency_exceeded = len(recent_contacts) >= settings.max_contacts_per_7_days
 
     blocking_reasons: list[str] = []
+    if missing_consent:
+        blocking_reasons.append("CR-002:missing_consent_flags")
     if frequency_exceeded:
         blocking_reasons.append("CR-001:max_contacts_per_7_days_exceeded")
     if in_quiet_hours:
@@ -93,8 +98,8 @@ def check_contact_eligibility(account_id: str) -> dict[str, Any]:
         "do_not_call": do_not_call,
         "in_quiet_hours": in_quiet_hours,
         "preferred_channel": consent.get("preferred_channel", "email"),
-        "phone_eligible": not (do_not_call or in_quiet_hours or frequency_exceeded),
-        "outbound_reminder_eligible": not (in_quiet_hours or frequency_exceeded),
+        "phone_eligible": not (missing_consent or do_not_call or in_quiet_hours or frequency_exceeded),
+        "outbound_reminder_eligible": not (missing_consent or in_quiet_hours or frequency_exceeded),
         "blocking_reasons": blocking_reasons,
     }
 

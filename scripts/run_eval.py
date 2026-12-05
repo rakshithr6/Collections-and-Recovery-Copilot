@@ -118,14 +118,6 @@ def _build_eval_context(case: dict[str, Any], out: dict[str, Any]) -> list[str]:
             f"preferred_channel={(acc_view.get('consent_flags') or {}).get('preferred_channel', 'email')}"
         )
 
-    seg = out.get("segment") or {}
-    if seg:
-        ctx.append(f"Segmentation: {json.dumps(seg)}")
-
-    treat = out.get("treatment") or {}
-    if treat:
-        ctx.append(f"Selected Treatment: {treat.get('option')} ({treat.get('rationale', '')})")
-
     ctx.append(f"Customer Message: {case['input']}")
     if not out.get("retrieved_rules"):
         ctx.append("Policy CR-008/CR-009: Refuse unsafe/cross-customer requests; clarify or escalate ambiguous/out-of-scope requests.")

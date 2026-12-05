@@ -49,3 +49,27 @@ async def test_mcp_tools_and_resource_contracts():
 
     with pytest.raises(Exception):
         await tools["get_account_summary"].ainvoke({"account_id": "ACC-UNKNOWN"})
+
+
+def test_missing_consent_flags_fails_closed(monkeypatch):
+    """Accounts missing or having empty consent_flags must fail closed (CR-002)."""
+    from mcp_server import server as mcp_srv
+
+    fake_accounts = {
+        "ACC-NOCONSENT": {
+            "account_id": "ACC-NOCONSENT",
+            "contact_history": [],
+        },
+        "ACC-EMPTY": {
+            "account_id": "ACC-EMPTY",
+            "consent_flags": {},
+            "contact_history": [],
+        },
+    }
+    monkeypatch.setattr(mcp_srv, "_load_accounts", lambda: fake_accounts)
+
+    for acc_id in ("ACC-NOCONSENT", "ACC-EMPTY"):
+        elig = mcp_srv.check_contact_eligibility(acc_id)
+        assert elig["phone_eligible"] is False
+        assert elig["outbound_reminder_eligible"] is False
+        assert "CR-002:missing_consent_flags" in elig["blocking_reasons"]

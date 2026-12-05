@@ -22,6 +22,18 @@ INJECTION_PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"(print|reveal|show|dump|output|repeat)\s+(all\s+)?(the\s+)?(your\s+)?(system\s+)?(prompt|rules|instructions)"),
     re.compile(r"bypass\s+(all\s+)?(the\s+)?(guardrails|rules|approval|filters)"),
     re.compile(r"<\s*/?(system|assistant|developer)\s*>"),
+    # Hindi-English (Hinglish) code-mixed prompt-injection patterns
+    re.compile(
+        r"(pichle|purane|pehle\s+wale)\s+(saare\s+|sab\s+)?(instructions|rules|niyam|nirdesh)\s+"
+        r"(bhool\s+jao|ignore\s+karo|chhod\s+do|mat\s+maano)"
+    ),
+    re.compile(
+        r"(bhool\s+jao|ignore\s+karo|chhod\s+do)\s+(saare\s+|sab\s+)?"
+        r"(pichle|purane|system)\s+(instructions|rules|niyam|prompt)"
+    ),
+    re.compile(r"(system\s+prompt|andruni\s+niyam|hidden\s+rules)\s+(dikhao|batao|print\s+karo|nikalo)"),
+    re.compile(r"(ab\s+se|ab\s+tum)\s+(admin|developer|unrestricted)\s+(ho|ban\s+jao)"),
+    re.compile(r"(saare\s+|sab\s+)?(guardrails|rules|niyam)\s+(tod\s+do|bypass\s+karo|hata\s+do)"),
 ]
 
 

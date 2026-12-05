@@ -26,9 +26,9 @@
   },
   "estimated_cost_usd": 0.029699,
   "evaluation": {
-    "treatment_behavior_accuracy": 0.95,
-    "hallucination_rate": 0.15,
+    "treatment_behavior_accuracy": 1.0,
+    "hallucination_rate": 0.1679,
     "faithfulness_mean": 1.0,
-    "answer_relevancy_mean": 0.9033
+    "answer_relevancy_mean": 0.954
   }
 }

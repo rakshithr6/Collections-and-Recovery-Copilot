@@ -51,6 +51,15 @@ python3 -m pytest -v
 python3 scripts/check_citations.py
 ```
 
+### Bonus — Async FastAPI Streaming Server (`src/api/app.py`)
+```bash
+python3 -m uvicorn src.api.app:app --host 127.0.0.1 --port 8000
+# Stream SSE updates:
+curl -N -X POST http://127.0.0.1:8000/chat/stream \
+  -H "Content-Type: application/json" \
+  -d '{"account_id":"ACC-0001","message":"Can you send me a payment reminder?"}'
+```
+
 ---
 
 ## 3. Architecture Summary

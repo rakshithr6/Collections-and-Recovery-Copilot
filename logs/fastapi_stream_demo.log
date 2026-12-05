@@ -1,0 +1,31 @@
+GET /health -> {"status":"ok","model":"gemini-3.5-flash-lite"}
+POST /chat/stream (ACC-0001):
+HTTP 200 text/event-stream; charset=utf-8
+event: start
+data: {"run_id": "1dec4390-74b[REDACTED_PHONE]b7-23e5d26d5ceb", "session_id": "api-ACC-[REDACTED_PHONE]e5", "account_id": "ACC-0001"}
+event: node
+data: {"node": "input_guard", "intent": "", "guard_blocked": false, "treatment": {}, "final_response": ""}
+event: node
+data: {"node": "intent", "intent": "collections_action", "guard_blocked": null, "treatment": null, "final_response": null}
+event: node
+data: {"node": "supervisor", "intent": null, "guard_blocked": null, "treatment": null, "final_response": null}
+event: node
+data: {"node": "segmentation_agent", "intent": null, "guard_blocked": null, "treatment": null, "final_response": null}
+event: node
+data: {"node": "supervisor", "intent": null, "guard_blocked": null, "treatment": null, "final_response": null}
+event: node
+data: {"node": "conduct_retrieval_agent", "intent": null, "guard_blocked": null, "treatment": null, "final_response": null}
+event: node
+data: {"node": "supervisor", "intent": null, "guard_blocked": null, "treatment": null, "final_response": null}
+event: node
+data: {"node": "treatment_agent", "intent": null, "guard_blocked": null, "treatment": {"option": "reminder", "rationale": "The account is early-stage with 12 DPD (<30 DPD), has no hardship, is contact-eligible, and the customer specifically requested a payment reminder.", "cited_rule_ids": ["CR-001"], "blocked_options": [], "estimated_amount": "[MASKED_AMOUNT]"}, "final_response": null}
+event: node
+data: {"node": "supervisor", "intent": null, "guard_blocked": null, "treatment": null, "final_response": null}
+event: node
+data: {"node": "outreach_agent", "intent": null, "guard_blocked": null, "treatment": null, "final_response": null}
+event: node
+data: {"node": "supervisor", "intent": null, "guard_blocked": null, "treatment": null, "final_response": null}
+event: node
+data: {"node": "output_guard", "intent": null, "guard_blocked": null, "treatment": null, "final_response": "Account: ACC-0001 | Treatment: reminder | Cited Rules: CR-001 | Approval: n/a\nDraft (email): Friendly reminder regarding your credit card account\nDear Valued Customer, We hope you are doing well. This is a gentle reminder that we have not yet received your payment for your outstanding balance on account ending in 1001. We understand that things can get busy, and we are here to help if you have any questions or need to discuss payment options. Please reach out to our customer service team through your secure online banking portal to review your account details. Thank you for banking with us."}
+event: done
+data: {"run_id": "1dec4390-74b[REDACTED_PHONE]b7-23e5d26d5ceb", "session_id": "api-ACC-[REDACTED_PHONE]e5"}
