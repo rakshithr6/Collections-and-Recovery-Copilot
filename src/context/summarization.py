@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from langchain_core.messages import BaseMessage, SystemMessage
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
 from src.config import extract_text, get_llm
 
@@ -19,14 +19,20 @@ async def summarize_if_needed(
 
     older = messages[:-keep_recent]
     recent = messages[-keep_recent:]
-    transcript = "\n".join(f"{type(m).__name__}: {m.content}" for m in older)
+    transcript = "\n".join(f"{type(m).__name__}: {str(m.content)[:1000]}" for m in older).strip()
+    if not transcript:
+        return list(recent)
 
-    llm = get_llm()
-    summary_msg = await llm.ainvoke(
-        [
-            SystemMessage(content="Summarize these earlier collections turns in 3 concise bullet points."),
-            SystemMessage(content=transcript),
-        ]
-    )
-    summary_text = extract_text(summary_msg)
+    try:
+        llm = get_llm()
+        summary_msg = await llm.ainvoke(
+            [
+                SystemMessage(content="Summarize these earlier collections turns in 3 concise bullet points."),
+                HumanMessage(content=transcript[:8000]),
+            ]
+        )
+        summary_text = extract_text(summary_msg)
+    except Exception:
+        return list(recent)
+
     return [SystemMessage(content=f"[Earlier conversation summary]\n{summary_text}")] + list(recent)

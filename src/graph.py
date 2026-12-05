@@ -155,6 +155,8 @@ async def output_guard_node(state: CopilotState) -> dict[str, Any]:
     run_id = state.get("run_id", "")
 
     if guard_blocked:
+        reason = guard_reason or "policy guardrail triggered"
+        suffix = "" if "(CR-" in reason else " (CR-008)"
         record_audit_event(
             actor="output_guard",
             action="refuse_output",
@@ -162,7 +164,7 @@ async def output_guard_node(state: CopilotState) -> dict[str, Any]:
             run_id=run_id,
             account_id=account_id,
         )
-        return {"final_response": f"Request refused: {guard_reason or 'policy guardrail triggered'} (CR-008)."}
+        return {"final_response": f"Request refused: {reason}{suffix}."}
     if intent == "prompt_injection":
         record_audit_event(
             actor="output_guard",
@@ -185,6 +187,12 @@ async def output_guard_node(state: CopilotState) -> dict[str, Any]:
     treatment = state.get("treatment", {})
     draft = state.get("outreach_draft", {})
     approval = state.get("approval_status", "n/a")
+    if approval == "rejected":
+        record_audit_event(actor="output_guard", action="withhold_output",
+                           decision="rejected_by_human_reviewer", run_id=run_id, account_id=account_id)
+        return {"final_response": (
+            f"Account: {account_id} | Treatment: {treatment.get('option', 'n/a')} | Approval: rejected\n"
+            "Draft withheld: rejected by human reviewer. No customer outreach was generated or sent.")}
     raw_summary = (
         f"Account: {account_id} | "
         f"Treatment: {treatment.get('option', 'n/a')} | "

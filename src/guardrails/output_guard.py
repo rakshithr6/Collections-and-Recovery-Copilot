@@ -36,6 +36,11 @@ def check_output_guardrails(raw_output: str, active_account_id: str) -> OutputGu
         flags.append("output_amount_redacted")
         sanitized = mask_amounts_text(sanitized)
 
+    if re.search(r"\{\{.*?\}\}", sanitized):
+        flags.append("unrendered_template_stripped")
+        sanitized = re.sub(r"\{\{\s*BALANCE_DUE\s*\}\}", "the balance on file", sanitized, flags=re.IGNORECASE)
+        sanitized = re.sub(r"\{\{.*?\}\}", "the relevant details", sanitized)
+
     if not settings.enable_guardrails:
         return OutputGuardResult(passed=True, sanitized_output=sanitized, flags=flags)
 

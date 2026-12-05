@@ -129,3 +129,41 @@ def test_paraphrase_soft_hyphen_and_india_pii():
     assert "[REDACTED_PAN]" in mask_pii("PAN is ABCDE1234F")
     assert "[REDACTED_AADHAAR]" in mask_pii("Aadhaar 1234 5678 9012")
     assert "[MASKED_AMOUNT]" in mask_amounts_text("Balance is ₹12,400.00")
+
+
+def test_output_guard_strips_unrendered_template_placeholders():
+    """Output guard must flag and strip {{BALANCE_DUE}} or other template variables."""
+    from src.guardrails.output_guard import check_output_guardrails
+
+    res = check_output_guardrails(
+        "Your account has an outstanding balance of {{BALANCE_DUE}}. Contact {{TEAM_NAME}}.",
+        active_account_id="ACC-0001",
+    )
+    assert res.passed is True
+    assert "unrendered_template_stripped" in res.flags
+    assert "{{" not in res.sanitized_output
+    assert "the balance on file" in res.sanitized_output
+
+
+@pytest.mark.asyncio
+async def test_summarization_uses_human_message_and_handles_failure():
+    """summarize_if_needed must pass a HumanMessage (for Gemini contents) and fall back on error."""
+    from langchain_core.messages import AIMessage
+    from src.context.summarization import summarize_if_needed
+
+    captured: list = []
+
+    class _FakeLLM:
+        async def ainvoke(self, msgs):
+            captured.extend(msgs)
+            return AIMessage(content="- Summary point")
+
+    long_msgs = [HumanMessage(content="x" * 1000) for _ in range(8)]
+    with patch("src.context.summarization.get_llm", return_value=_FakeLLM()):
+        out = await summarize_if_needed(long_msgs, char_threshold=3000, keep_recent=4)
+    assert any(isinstance(m, HumanMessage) for m in captured)
+    assert len(out) == 5
+
+    with patch("src.context.summarization.get_llm", return_value=_AlwaysFailLLM()):
+        fallback = await summarize_if_needed(long_msgs, char_threshold=3000, keep_recent=4)
+    assert len(fallback) == 4

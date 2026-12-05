@@ -1,4 +1,4 @@
-[2026-12-05T14:40:29.658297+00:00] SESSION_1 stored fact for ACC-MEM-001 (thread=thread-1): {"key": "preferred_channel", "value": "Customer prefers email only and promised callback on Friday; phone [REDACTED_PHONE]", "source": "untrusted_customer_history", "updated_at": "2026-12-05T14:40:29.657275+00:00"}
-[2026-12-05T14:40:29.660125+00:00] SESSION_1 short-term AsyncSqliteSaver initialized and torn down.
-[2026-12-05T14:40:29.661490+00:00] SESSION_2 recalled facts for ACC-MEM-001 (thread=thread-2): [{"key": "preferred_channel", "value": "Customer prefers email only and promised callback on Friday; phone [REDACTED_PHONE]", "source": "untrusted_customer_history", "updated_at": "2026-12-05T14:40:29.657275+00:00"}]
-[2026-12-05T14:40:29.674586+00:00] INPUT_GUARD quarantine verified: 2 facts attached
+[2026-12-05T17:49:20.606194+00:00] SESSION_1 stored fact for ACC-MEM-001 (thread=thread-1): {"key": "preferred_channel", "value": "Customer prefers email only and promised callback on Friday; phone [REDACTED_PHONE]", "source": "untrusted_customer_history", "updated_at": "2026-12-05T17:49:20.605587+00:00"}
+[2026-12-05T17:49:20.607083+00:00] SESSION_1 short-term AsyncSqliteSaver initialized and torn down.
+[2026-12-05T17:49:20.607751+00:00] SESSION_2 recalled facts for ACC-MEM-001 (thread=thread-2): [{"key": "preferred_channel", "value": "Customer prefers email only and promised callback on Friday; phone [REDACTED_PHONE]", "source": "untrusted_customer_history", "updated_at": "2026-12-05T17:49:20.605587+00:00"}]
+[2026-12-05T17:49:20.614380+00:00] INPUT_GUARD quarantine verified: 2 facts attached

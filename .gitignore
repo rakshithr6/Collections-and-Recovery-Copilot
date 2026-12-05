@@ -1,5 +1,5 @@
-# Personal study notes (never commit)
-notes.md
+# local reference files (never commit)
+local/
 
 # Secrets & credentials (NEVER commit)
 .env
