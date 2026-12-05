@@ -5,7 +5,11 @@ from __future__ import annotations
 import asyncio
 import json
 import uuid
+import warnings
 from typing import Optional
+
+warnings.filterwarnings("ignore", category=UserWarning)
+warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 import typer
 from langchain_core.messages import HumanMessage
@@ -69,12 +73,13 @@ async def _run_account(account_id: str, session_id: str, message: str | None) ->
 @app.command()
 def run(
     account: str = typer.Option(..., "--account", help="Synthetic account ID, e.g. ACC-0001"),
-    session: str = typer.Option("default-session", "--session", help="Session / thread ID"),
+    session: Optional[str] = typer.Option(None, "--session", help="Session / thread ID (defaults to per-account)"),
     message: Optional[str] = typer.Option(None, "--message", help="Override customer message"),
 ) -> None:
     """Run a single account through the Collections & Recovery Copilot graph."""
+    session_id = session or f"session-{account}"
     try:
-        result = asyncio.run(_run_account(account, session, message))
+        result = asyncio.run(_run_account(account, session_id, message))
         typer.echo("\n=== Copilot Output ===")
         typer.echo(result.get("final_response", ""))
     finally:
