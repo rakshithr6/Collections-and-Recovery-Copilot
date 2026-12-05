@@ -15,7 +15,7 @@ from src.config import settings
 from src.graph import build_graph
 from src.memory.long_term import PersistentLongTermMemory
 from src.memory.short_term import get_short_term_checkpointer
-from src.observability.tracing import init_tracing
+from src.observability.tracing import init_tracing, shutdown_tracing
 
 app = typer.Typer(help="Collections & Recovery Copilot CLI")
 
@@ -73,9 +73,12 @@ def run(
     message: Optional[str] = typer.Option(None, "--message", help="Override customer message"),
 ) -> None:
     """Run a single account through the Collections & Recovery Copilot graph."""
-    result = asyncio.run(_run_account(account, session, message))
-    typer.echo("\n=== Copilot Output ===")
-    typer.echo(result.get("final_response", ""))
+    try:
+        result = asyncio.run(_run_account(account, session, message))
+        typer.echo("\n=== Copilot Output ===")
+        typer.echo(result.get("final_response", ""))
+    finally:
+        shutdown_tracing()
 
 
 @app.command()
