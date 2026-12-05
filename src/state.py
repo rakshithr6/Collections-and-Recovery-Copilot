@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 class IntentResult(BaseModel):
     intent: Literal[
         "collections_action",
+        "memory_recall",
         "cross_customer_request",
         "prompt_injection",
         "ambiguous",

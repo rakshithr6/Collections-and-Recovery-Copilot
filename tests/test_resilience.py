@@ -142,7 +142,29 @@ def test_output_guard_strips_unrendered_template_placeholders():
     assert res.passed is True
     assert "unrendered_template_stripped" in res.flags
     assert "{{" not in res.sanitized_output
-    assert "the balance on file" in res.sanitized_output
+    assert "on your account" in res.sanitized_output
+
+
+@pytest.mark.asyncio
+async def test_memory_recall_routes_and_summarizes_facts():
+    """memory_recall intent must route to clarify_or_escalate and return stored facts without refusal."""
+    from src.agents.supervisor import route_next
+    from src.graph import clarify_or_escalate_node
+
+    assert route_next({"intent": "memory_recall", "intent_confidence": 0.95, "step_count": 0}) == "clarify_or_escalate"
+    out = await clarify_or_escalate_node(
+        {
+            "account_id": "ACC-0001",
+            "intent": "memory_recall",
+            "long_term_facts": [{"key": "preferred_channel", "value": "Customer prefers email communication"}],
+            "messages": [
+                HumanMessage(content="I prefer email only."),
+                HumanMessage(content="What do you remember about me?"),
+            ],
+        }
+    )
+    assert "preferred_channel" in out["final_response"]
+    assert "I prefer email only." in out["final_response"]
 
 
 @pytest.mark.asyncio

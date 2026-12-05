@@ -44,4 +44,19 @@ def regenerate_all(launch_ui: bool = True) -> None:
 
 
 if __name__ == "__main__":
-    regenerate_all(launch_ui=True)
+    import os
+    import sys
+
+    _code = 0
+    try:
+        regenerate_all(launch_ui=True)
+    except SystemExit as exc:
+        _code = exc.code if isinstance(exc.code, int) else (0 if exc.code is None else 1)
+    except BaseException:
+        import traceback
+
+        traceback.print_exc()
+        _code = 1
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(_code)

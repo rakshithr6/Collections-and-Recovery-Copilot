@@ -20,7 +20,7 @@ def route_next(state: CopilotState) -> str:
 
     if intent in {"cross_customer_request", "prompt_injection"}:
         return "output_guard"
-    if intent in {"ambiguous", "out_of_scope"} or confidence < 0.5:
+    if intent in {"ambiguous", "out_of_scope", "memory_recall"} or confidence < 0.5:
         return "clarify_or_escalate"
 
     if not state.get("segment"):

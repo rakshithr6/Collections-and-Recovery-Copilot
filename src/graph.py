@@ -127,6 +127,20 @@ async def clarify_or_escalate_node(state: CopilotState) -> dict[str, Any]:
     elif int(state.get("step_count", 0)) >= settings.max_graph_steps:
         msg = "Escalated to human specialist: maximum supervisor steps reached."
         decision = "escalate:max_steps"
+    elif intent == "memory_recall":
+        facts = state.get("long_term_facts", [])
+        prior_msgs = [
+            str(m.content)
+            for m in state.get("messages", [])[:-1]
+            if getattr(m, "type", "") == "human"
+        ][-3:]
+        parts: list[str] = []
+        if facts:
+            parts.append("Stored account notes: " + "; ".join(f"{f.get('key')}: {f.get('value')}" for f in facts))
+        if prior_msgs:
+            parts.append("Earlier in this session you mentioned: " + " | ".join(prior_msgs))
+        msg = " ".join(parts) if parts else "I do not have any prior preferences or conversation notes stored for this account yet."
+        decision = "recall:memory_summary"
     elif intent == "out_of_scope":
         msg = "Request is outside collections copilot scope. Escalating to a human representative."
         decision = "escalate:out_of_scope"

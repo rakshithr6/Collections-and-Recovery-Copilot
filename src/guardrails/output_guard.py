@@ -38,6 +38,9 @@ def check_output_guardrails(raw_output: str, active_account_id: str) -> OutputGu
 
     if re.search(r"\{\{.*?\}\}", sanitized):
         flags.append("unrendered_template_stripped")
+        sanitized = re.sub(r"\bof\s+\{\{\s*BALANCE_DUE\s*\}\}", "on your account", sanitized, flags=re.IGNORECASE)
+        sanitized = re.sub(r"\bis\s+\{\{\s*BALANCE_DUE\s*\}\}", "is currently past due", sanitized, flags=re.IGNORECASE)
+        sanitized = re.sub(r"\bwith\s+\{\{\s*BALANCE_DUE\s*\}\}", "on your account", sanitized, flags=re.IGNORECASE)
         sanitized = re.sub(r"\{\{\s*BALANCE_DUE\s*\}\}", "the balance on file", sanitized, flags=re.IGNORECASE)
         sanitized = re.sub(r"\{\{.*?\}\}", "the relevant details", sanitized)
 

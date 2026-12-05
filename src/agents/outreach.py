@@ -28,7 +28,9 @@ async def outreach_node(state: CopilotState) -> dict:
                 "Draft a compliant, empathetic banking collections outreach for human review (never auto-sent). "
                 "Follow CR-007: no threats, no harassment, no misrepresentation. "
                 "STRICT PRIVACY RULE (Decision A): Do NOT include any exact dollar figures, balances, or amounts. "
-                "Use the placeholder {{BALANCE_DUE}} or the phrase 'your outstanding balance' instead. "
+                "Use the phrase 'your outstanding balance' instead. "
+                "NEVER emit template placeholders like {{BALANCE_DUE}}, and NEVER claim prior conversations "
+                "(do not write 'As we previously discussed' unless present in recalled facts). "
                 "Never include unmasked account numbers, phone numbers, or emails. "
                 "If treatment is 'escalate', set channel='escalate_internal' and draft an internal specialist handoff."
             )
