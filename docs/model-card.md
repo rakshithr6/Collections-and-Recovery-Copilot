@@ -33,4 +33,4 @@
 
 ## 5. Known Failure Modes & Evaluation Notes
 - Observed real failures and post-fix trace IDs are documented in [`docs/failure-analysis.md`](failure-analysis.md).
-- **Evaluation Results (`reports/eval_report.json` & `reports/golden_signals.json`):** `90%` (18/20) treatment/behavior accuracy, `0.1306` hallucination rate, `1.0` faithfulness mean, `0.9438` answer relevancy mean, and `$0.026434` pure-copilot cost across 517 spans.
+- **Evaluation Results (`reports/eval_report.json` & `reports/golden_signals.json`):** `95%` (19/20) treatment/behavior accuracy, `0.15` hallucination rate, `1.0` faithfulness mean, `0.9033` answer relevancy mean, and `$0.029699` pure-copilot cost across 551 spans.
