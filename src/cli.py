@@ -4,12 +4,22 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
+import os
 import uuid
 import warnings
 from typing import Optional
 
-warnings.filterwarnings("ignore", category=UserWarning)
-warnings.filterwarnings("ignore", category=DeprecationWarning)
+os.environ.setdefault("GRPC_VERBOSITY", "ERROR")
+os.environ.setdefault("GLOG_minloglevel", "2")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+os.environ.setdefault("TRANSFORMERS_VERBOSITY", "error")
+os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
+os.environ.setdefault("FASTMCP_LOG_LEVEL", "WARNING")
+
+warnings.simplefilter("ignore")
+for _noisy_logger in ("phoenix", "openinference", "mcp", "httpx", "chromadb", "sentence_transformers"):
+    logging.getLogger(_noisy_logger).setLevel(logging.ERROR)
 
 import typer
 from langchain_core.messages import HumanMessage
